@@ -1,0 +1,150 @@
+import { queryOptions } from "@tanstack/react-query";
+import { notFound } from "@tanstack/react-router";
+
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+
+export type Book = Tables<"books">;
+export type Group = Tables<"groups">;
+export type Loan = Tables<"loans">;
+export type Profile = Tables<"profiles">;
+
+export type LoanView = Loan & {
+  book: Pick<Book, "id" | "title" | "authors" | "cover_url"> | null;
+  ownerName: string;
+  borrowerName: string;
+};
+
+export type GroupMember = { userId: string; name: string; joinedAt: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function displayName(name: string | null | undefined): string {
+  const trimmed = name?.trim();
+  return trimmed ? trimmed : "Alguém do grupo";
+}
+
+async function namesFor(ids: string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  if (ids.length === 0) return names;
+  const { data, error } = await supabase.from("profiles").select("id, display_name").in("id", ids);
+  if (error) throw error;
+  for (const p of data) names.set(p.id, p.display_name);
+  return names;
+}
+
+export const profileQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["profile", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+export const myBooksQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["books", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("books")
+        .select("*")
+        .eq("owner_id", userId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+export const groupsQuery = () =>
+  queryOptions({
+    queryKey: ["groups"],
+    queryFn: async () => {
+      const [groups, members] = await Promise.all([
+        supabase.from("groups").select("*").order("created_at", { ascending: true }),
+        supabase.from("group_members").select("group_id"),
+      ]);
+      if (groups.error) throw groups.error;
+      if (members.error) throw members.error;
+      const counts = new Map<string, number>();
+      for (const m of members.data) counts.set(m.group_id, (counts.get(m.group_id) ?? 0) + 1);
+      return groups.data.map((g) => ({ ...g, memberCount: counts.get(g.id) ?? 0 }));
+    },
+  });
+
+export const groupQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: ["group", groupId],
+    queryFn: async () => {
+      if (!UUID.test(groupId)) throw notFound();
+      const { data: group, error } = await supabase
+        .from("groups")
+        .select("*")
+        .eq("id", groupId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!group) throw notFound();
+
+      const { data: memberRows, error: membersError } = await supabase
+        .from("group_members")
+        .select("user_id, joined_at")
+        .eq("group_id", groupId)
+        .order("joined_at", { ascending: true });
+      if (membersError) throw membersError;
+
+      const ids = memberRows.map((m) => m.user_id);
+      const names = await namesFor(ids);
+      const members: GroupMember[] = memberRows.map((m) => ({
+        userId: m.user_id,
+        name: displayName(names.get(m.user_id)),
+        joinedAt: m.joined_at,
+      }));
+
+      let books: Book[] = [];
+      if (ids.length > 0) {
+        const res = await supabase
+          .from("books")
+          .select("*")
+          .in("owner_id", ids)
+          .order("title", { ascending: true });
+        if (res.error) throw res.error;
+        books = res.data;
+      }
+
+      return { group, members, books };
+    },
+  });
+
+export const loansQuery = () =>
+  queryOptions({
+    queryKey: ["loans"],
+    queryFn: async (): Promise<LoanView[]> => {
+      const { data: loans, error } = await supabase
+        .from("loans")
+        .select("*")
+        .order("requested_at", { ascending: false });
+      if (error) throw error;
+      if (loans.length === 0) return [];
+
+      const bookIds = [...new Set(loans.map((l) => l.book_id))];
+      const userIds = [...new Set(loans.flatMap((l) => [l.owner_id, l.borrower_id]))];
+      const [booksRes, names] = await Promise.all([
+        supabase.from("books").select("id, title, authors, cover_url").in("id", bookIds),
+        namesFor(userIds),
+      ]);
+      if (booksRes.error) throw booksRes.error;
+      const books = new Map(booksRes.data.map((b) => [b.id, b]));
+
+      return loans.map((l) => ({
+        ...l,
+        book: books.get(l.book_id) ?? null,
+        ownerName: displayName(names.get(l.owner_id)),
+        borrowerName: displayName(names.get(l.borrower_id)),
+      }));
+    },
+  });
