@@ -50,6 +50,7 @@ function GroupPage() {
     loans.filter((l) => l.borrower_id === user.id && l.status === "pending").map((l) => l.book_id),
   );
   const othersBooks = books.filter((b) => b.owner_id !== user.id);
+  const categoriesInGroup = [...new Set(othersBooks.map((book) => book.category).filter((category): category is string => Boolean(category?.trim())))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const filteredBooks = othersBooks.filter((book) => {
     const term = bookSearch.trim().toLocaleLowerCase("pt-BR");
     const matchesSearch =
@@ -169,10 +170,12 @@ function GroupPage() {
             aria-label="Buscar livros do grupo"
             className="sm:max-w-md"
           />
-          <select aria-label="Filtrar por categoria" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm">
-            <option value="all">Todas as categorias</option>
-            {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
+          {categoriesInGroup.length > 0 && (
+            <select aria-label="Filtrar por categoria" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+              <option value="all">Todas as categorias</option>
+              {categoriesInGroup.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          )}
           <div className="flex items-center gap-2">
             <Switch id="available-only" checked={availableOnly} onCheckedChange={setAvailableOnly} />
             <Label htmlFor="available-only" className="text-sm font-normal">Só disponíveis para empréstimo</Label>
@@ -322,14 +325,15 @@ function ReviewPanel({ book, groupId, userId }: { book: Book; groupId: string; u
             </DialogHeader>
             <form onSubmit={(event) => { event.preventDefault(); saveReview.mutate(); }} className="space-y-3">
               <div className="space-y-1.5">
-                <Label htmlFor={`review-rating-${book.id}`}>Nota</Label>
-                <select id={`review-rating-${book.id}`} value={rating} onChange={(event) => setRating(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                  <option value="5">5 — Excelente</option>
-                  <option value="4">4 — Muito bom</option>
-                  <option value="3">3 — Bom</option>
-                  <option value="2">2 — Regular</option>
-                  <option value="1">1 — Não gostei</option>
-                </select>
+                <Label>Nota</Label>
+                <div className="flex items-center gap-1" role="radiogroup" aria-label="Nota de uma a cinco estrelas">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button key={value} type="button" role="radio" aria-checked={Number(rating) === value} aria-label={`${value} ${value === 1 ? "estrela" : "estrelas"}`} onClick={() => setRating(String(value))} className={`rounded p-1 text-2xl leading-none transition-colors ${value <= Number(rating) ? "text-amber-500" : "text-muted-foreground/40"} hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
+                      ★
+                    </button>
+                  ))}
+                  <span className="ml-2 text-sm text-muted-foreground">{rating}/5</span>
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`review-title-${book.id}`}>Título</Label>
@@ -363,7 +367,8 @@ function ReviewPanel({ book, groupId, userId }: { book: Book; groupId: string; u
               )}
             </li>
           ))}
-        </ul>
+          </ul>
+        </>
       ) : (
         <p className="mt-2 text-xs text-muted-foreground">Ainda não há resenhas. Seja o primeiro a avaliar.</p>
       )}
