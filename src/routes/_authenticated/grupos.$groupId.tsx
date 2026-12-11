@@ -5,6 +5,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { BookCover } from "@/components/book-cover";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserRound } from "lucide-react";
 import { LoanRequestDialog } from "@/components/loan-request-dialog";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { Badge } from "@/components/ui/badge";
@@ -149,11 +151,14 @@ function GroupPage() {
           <p className="text-sm text-muted-foreground">
             {members.length} {members.length === 1 ? "pessoa" : "pessoas"}
           </p>
-          <ul className="mt-2 flex flex-wrap gap-2">
+          <ul className="mt-3 flex flex-wrap items-center gap-3">
             {members.map((m) => (
-              <li key={m.userId} className="rounded-full bg-secondary px-3 py-1 text-sm">
-                {m.name}
-                {m.userId === user.id && <span className="text-muted-foreground"> (você)</span>}
+              <li key={m.userId} className="flex flex-col items-center gap-1.5" title={`${m.name}${m.userId === user.id ? " (você)" : ""}`}>
+                <Avatar className={`size-12 border-2 shadow-sm ${m.userId === user.id ? "border-primary" : "border-card"}`}>
+                  <AvatarImage src={m.avatarUrl ?? undefined} alt={m.name} />
+                  <AvatarFallback className="bg-secondary text-secondary-foreground"><UserRound className="size-5" /></AvatarFallback>
+                </Avatar>
+                <span className="max-w-16 truncate text-[10px] text-muted-foreground">{m.userId === user.id ? "Você" : m.name.split(" ")[0]}</span>
               </li>
             ))}
           </ul>
@@ -199,9 +204,13 @@ function GroupPage() {
               <p className="line-clamp-1 text-xs text-muted-foreground">
                 {book.authors || "Autor não informado"}
               </p>
-              <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                de {nameOf(book.owner_id)}
-              </p>
+              <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Avatar className="size-5 border border-border">
+                  <AvatarImage src={members.find((m) => m.userId === book.owner_id)?.avatarUrl ?? undefined} alt="" />
+                  <AvatarFallback><UserRound className="size-3" /></AvatarFallback>
+                </Avatar>
+                <span className="truncate">{nameOf(book.owner_id)}</span>
+              </div>
               <div className="mt-2">
                 {!book.lendable ? (
                   <Badge variant="outline">Não empresta</Badge>
