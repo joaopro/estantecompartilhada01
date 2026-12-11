@@ -1,7 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Supabase generated types may lag behind the latest migration. */
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, BookOpen, ClipboardList, Users, CheckCircle2, Handshake, BookMarked, Clock3, LibraryBig } from "lucide-react";
+import { ArrowLeft, BookOpen, ClipboardList, Users, CheckCircle2, Handshake, BookMarked } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,7 +30,7 @@ function ProfileStatisticsPage() {
         supabase.from("loans").select("id,status,owner_id,borrower_id,requested_at"),
         supabase.from("group_members").select("group_id,joined_at").eq("user_id", userId),
         supabase.from("book_reviews").select("id,created_at").eq("reviewer_id", userId),
-        supabase.from("group_reading_progress").select("id,status,updated_at").eq("user_id", userId),
+        (supabase as any).from("group_reading_progress").select("id,status,updated_at").eq("user_id", userId),
       ]);
       for (const result of [books, loans, groups, reviews, progress]) if (result.error) throw result.error;
       const ownLoans = loans.data ?? [];
@@ -62,8 +63,7 @@ function ProfileStatisticsPage() {
       monthly.set(month, row);
     };
     books.forEach((item) => add(item.created_at, "books"));
-    loans.filter((item) => item.owner_id === data.loans.find((loan) => loan.id === item.id)?.owner_id || item.borrower_id !== null)
-      .forEach((item) => add(item.requested_at, "loans"));
+    loans.forEach((item) => add(item.requested_at, "loans"));
     data.reviews.forEach((item) => add(item.created_at, "reviews"));
     const rows = Array.from(monthly.values()).slice(-12);
     return {
