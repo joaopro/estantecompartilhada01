@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { BookOpen, Bookmark, Check, ChevronRight, Feather, LibraryBig, Plus, Search, Sparkles } from "lucide-react";
+import { BookOpen, Bookmark, Check, ChevronRight, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { BookCover } from "@/components/book-cover";
