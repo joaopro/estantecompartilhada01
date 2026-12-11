@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
-import { BookOpen, ClipboardList, LogOut, UserRound, Users, ShieldCheck } from "lucide-react";
+import { BookOpen, ClipboardList, LogOut, UserRound, Users, ShieldCheck, LibraryBig } from "lucide-react";
 
 import { Logo, LogoMark } from "@/components/logo";
 import { NotificationBell } from "@/components/notification-bell";
@@ -25,6 +25,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 const NAV = [
   { to: "/estante", label: "Minha estante", icon: BookOpen },
+  { to: "/formacao", label: "Formação", icon: LibraryBig },
   { to: "/grupos", label: "Grupos", icon: Users },
   { to: "/emprestimos", label: "Empréstimos", icon: ClipboardList },
 ] as const;
@@ -122,7 +123,7 @@ function AppShell() {
 
       <nav
         aria-label="Principal"
-        className={`fixed inset-x-0 bottom-0 z-30 grid ${isPlatformAdmin ? "grid-cols-5" : "grid-cols-4"} border-t border-border bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-22px_rgba(38,30,20,0.65)] backdrop-blur-xl md:hidden`}
+        className={`fixed inset-x-0 bottom-0 z-30 grid ${isPlatformAdmin ? "grid-cols-6" : "grid-cols-5"} border-t border-border bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-22px_rgba(38,30,20,0.65)] backdrop-blur-xl md:hidden`}
       >
         {[...navigation, { to: "/perfil" as const, label: "Perfil", icon: UserRound }].map((item) => (
           <Link
