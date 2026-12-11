@@ -312,6 +312,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      platform_admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       can_manage_group: { Args: { p_group_id: string }; Returns: boolean }
       set_group_avatar: { Args: { p_group_id: string; p_avatar_url: string }; Returns: undefined }
       set_group_member_role: { Args: { p_group_id: string; p_user_id: string; p_role: string }; Returns: undefined }
