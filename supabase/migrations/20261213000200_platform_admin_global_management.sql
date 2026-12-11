@@ -94,7 +94,7 @@ begin
     when 'remove_group_member' then
       delete from public.group_members where group_id = p_id and user_id = (p_payload->>'user_id')::uuid;
     when 'set_group_role' then
-      if coalesce(p_payload->>'role','') not in ('member','moderator','admin') then
+      if coalesce(p_payload->>'role','') not in ('member','moderator') then
         raise exception 'Função de membro inválida.';
       end if;
       update public.group_members set role = p_payload->>'role'
