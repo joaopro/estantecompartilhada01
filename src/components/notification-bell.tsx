@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Bell, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 
@@ -11,16 +11,17 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 
 type Notice = {
-  id: string; message: string; type: string; read_at: string | null; created_at: string;
+  id: string; message: string; type: string; loan_id: string | null; read_at: string | null; created_at: string;
 };
 
 export function NotificationBell({ userId }: { userId: string }) {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["notifications", userId],
     queryFn: async () => {
       const { data, error } = await supabase.from("notifications")
-        .select("id, message, type, read_at, created_at")
+        .select("id, message, type, loan_id, read_at, created_at")
         .eq("user_id", userId).order("created_at", { ascending: false }).limit(20);
       if (error) throw error;
       return data as Notice[];
@@ -60,7 +61,7 @@ export function NotificationBell({ userId }: { userId: string }) {
           : query.isError ? <p className="px-2 py-4 text-sm text-destructive">Não foi possível carregar.</p>
           : notices.length === 0 ? <p className="px-2 py-5 text-center text-sm text-muted-foreground">Nenhuma notificação por enquanto.</p>
           : notices.map((notice) => (
-            <DropdownMenuItem key={notice.id} className="items-start gap-2 whitespace-normal py-3">
+            <DropdownMenuItem key={notice.id} onSelect={() => { markRead.mutate([notice.id]); if (notice.loan_id) void navigate({ to: "/emprestimos" }); }} className="items-start gap-2 whitespace-normal py-3 cursor-pointer">
               <span className={`mt-1.5 size-2 shrink-0 rounded-full ${notice.read_at ? "bg-border" : "bg-ember"}`} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm">{notice.message}</span>
