@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { BookOpen, Bookmark, Check, ChevronRight, Plus, Search } from "lucide-react";
+import { BookOpen, Bookmark, Check, ChevronRight, History, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { BookCover } from "@/components/book-cover";
@@ -33,6 +33,7 @@ type Entry = {
   personal_collection: string | null;
   tags: string[];
   created_at: string;
+  updated_at?: string;
 };
 
 const STATUS_LABEL: Record<Status, string> = {
@@ -74,6 +75,7 @@ function FormationPage() {
   const [newAuthors, setNewAuthors] = useState("");
 
   const entryByBook = useMemo(() => new Map(entries.filter((e) => e.book_id).map((e) => [e.book_id!, e])), [entries]);
+  const completedHistory = useMemo(() => entries.filter((entry) => entry.status === "completed").sort((a, b) => new Date(b.updated_at ?? b.created_at).getTime() - new Date(a.updated_at ?? a.created_at).getTime()).slice(0, 5), [entries]);
   const visible = useMemo(() => {
     const shelf = books.map((book) => {
       const entry = entryByBook.get(book.id);
@@ -189,7 +191,12 @@ function FormationPage() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border bg-card/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-xl border bg-card p-4 sm:p-5">
+        <div className="flex items-center gap-2"><History className="size-5 text-primary" /><h2 className="font-display text-lg">Leituras concluídas recentemente</h2></div>
+        {completedHistory.length ? <ul className="mt-3 divide-y">{completedHistory.map((entry) => <li key={entry.id} className="flex min-w-0 flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><span className="min-w-0 break-words text-sm font-medium">{entry.title}</span><span className="shrink-0 text-xs text-muted-foreground">Concluído em {new Date(entry.updated_at ?? entry.created_at).toLocaleDateString("pt-BR")}</span></li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">As obras marcadas como concluídas aparecerão aqui, da mais recente para a mais antiga.</p>}
+      </section>
+
+      <section className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card/70 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div><h2 className="font-display text-lg">Meu acervo de formação</h2><p className="text-sm text-muted-foreground">Consulte e atualize o estado de todas as suas leituras.</p></div>
         <Button variant="outline" onClick={() => { setStatusFilter("all"); setCategoryFilter("all"); setLibraryOpen(true); }}>Abrir meu percurso <ChevronRight className="size-4" /></Button>
       </section>
