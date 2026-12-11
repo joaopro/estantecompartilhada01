@@ -15,7 +15,7 @@ export type LoanView = Loan & {
   borrowerName: string;
 };
 
-export type GroupMember = { userId: string; name: string; avatarUrl: string | null; joinedAt: string };
+export type GroupMember = { userId: string; name: string; avatarUrl: string | null; joinedAt: string; role: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -92,7 +92,7 @@ export const groupQuery = (groupId: string) =>
 
       const { data: memberRows, error: membersError } = await supabase
         .from("group_members")
-        .select("user_id, joined_at")
+        .select("user_id, joined_at, role")
         .eq("group_id", groupId)
         .order("joined_at", { ascending: true });
       if (membersError) throw membersError;
@@ -104,6 +104,7 @@ export const groupQuery = (groupId: string) =>
         name: displayName(profiles.get(m.user_id)?.name),
         avatarUrl: profiles.get(m.user_id)?.avatarUrl ?? null,
         joinedAt: m.joined_at,
+        role: m.role,
       }));
 
       let books: Book[] = [];
