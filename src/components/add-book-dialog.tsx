@@ -29,6 +29,7 @@ const EMPTY: BookDraft = {
   publisher: "",
   published_year: "",
   cover_url: null,
+  category: null,
 };
 
 export function AddBookDialog({ userId }: { userId: string }) {
@@ -66,8 +67,11 @@ export function AddBookDialog({ userId }: { userId: string }) {
     setSearching(false);
     if (found) {
       setDraft(found);
+      setCategory(found.category ?? "");
+      if (found.category) setHint(`Categoria sugerida automaticamente pelo catálogo: ${found.category}. Você pode alterá-la.`);
     } else {
       setDraft({ ...EMPTY, isbn });
+      setCategory("");
       setHint("Não achei este código nos catálogos. Preencha os dados do livro à mão.");
     }
   }
@@ -226,7 +230,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
               <Label htmlFor="book-category">Categoria</Label>
               <select id="book-category" value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
                 <option value="">Sem categoria</option>
-                {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
+                {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Poesia", "Autoajuda", "Infantil", "Didático", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </div>
             <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
