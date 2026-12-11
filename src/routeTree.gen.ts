@@ -81,7 +81,6 @@ export interface FileRoutesByFullPath {
   '/estante': typeof AuthenticatedEstanteRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
-  '/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos/': typeof AuthenticatedGruposIndexRoute
 }
@@ -129,6 +128,7 @@ export interface FileRouteTypes {
     | '/emprestimos'
     | '/estante'
     | '/perfil'
+    | '/perfil/estatisticas'
     | '/grupos/$groupId'
     | '/grupos'
   id:
