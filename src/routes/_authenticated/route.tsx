@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, BookOpen, ClipboardList, LogOut, UserRound, Users } from "lucide-react";
+import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { BookOpen, ClipboardList, LogOut, UserRound, Users } from "lucide-react";
 
 import { Logo, LogoMark } from "@/components/logo";
 import { NotificationBell } from "@/components/notification-bell";
@@ -32,7 +32,6 @@ function AppShell() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const router = useRouter();
   const { data: profile } = useQuery(profileQuery(user.id));
 
   async function handleSignOut() {
@@ -42,10 +41,6 @@ function AppShell() {
     await navigate({ to: "/auth", replace: true });
   }
 
-  function goBack() {
-    if (router.history.canGoBack()) router.history.back();
-    else void navigate({ to: "/estante" });
-  }
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
@@ -95,12 +90,7 @@ function AppShell() {
         </div>
       </header>
 
-      <main className="mx-auto min-h-[calc(100vh-56px)] max-w-7xl px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-        <div className="mb-4">
-          <Button type="button" variant="ghost" size="sm" onClick={goBack} className="-ml-2 h-8 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-4" /> Voltar
-          </Button>
-        </div>
+      <main className="app-main mx-auto min-h-[calc(100vh-56px)] max-w-7xl px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
         <Outlet />
         <footer className="mt-12 border-t border-border/70 py-5 text-center">
           <p className="font-display text-sm italic text-muted-foreground">
