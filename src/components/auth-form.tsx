@@ -46,7 +46,7 @@ const TITLES: Record<Mode, string> = {
   forgot: "Recuperar a senha",
 };
 
-export function AuthForm({ className }: { className?: string }) {
+export function AuthForm({ className, returnTo = "/estante" }: { className?: string; returnTo?: string }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("signin");
   const [name, setName] = useState("");
@@ -60,7 +60,8 @@ export function AuthForm({ className }: { className?: string }) {
     void supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
   }, []);
 
-  const goToApp = () => navigate({ to: "/estante" });
+  const safeReturnTo = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/estante";
+  const goToApp = () => { window.location.replace(safeReturnTo); };
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -76,7 +77,7 @@ export function AuthForm({ className }: { className?: string }) {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth`,
+            emailRedirectTo: `${window.location.origin}/auth?returnTo=${encodeURIComponent(safeReturnTo)}`,
             data: { display_name: name.trim() },
           },
         });
@@ -99,7 +100,7 @@ export function AuthForm({ className }: { className?: string }) {
     setBusy(true);
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: `${window.location.origin}/auth`,
+        redirect_uri: `${window.location.origin}/auth?returnTo=${encodeURIComponent(safeReturnTo)}`,
       });
       if (result.error) {
         toast.error("Não foi possível entrar com o Google. Tente de novo.");
