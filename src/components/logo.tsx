@@ -15,10 +15,10 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark className="size-10 sm:size-11" />
-      <span className="flex flex-col items-center justify-center text-center leading-none">
-        <span className="font-display text-[1.55rem] font-medium leading-tight tracking-normal text-[#244783] sm:text-[1.75rem]">Estante</span>
-        <span className="mt-1 font-display text-[.78rem] font-normal leading-tight tracking-[.12em] text-[#A63D32] sm:text-[.86rem]">Compartilhada</span>
+      <LogoMark className="size-11 sm:size-12" />
+      <span className="flex min-w-[7.4rem] flex-col items-center justify-center text-center leading-none">
+        <span className="font-sans text-[1.42rem] font-bold leading-[1.05] tracking-[-0.055em] text-[#244783] sm:text-[1.55rem]">Estante</span>
+        <span className="mt-[3px] font-sans text-[.64rem] font-semibold uppercase leading-tight tracking-[0.19em] text-[#A63D32] sm:text-[.69rem]">Compartilhada</span>
       </span>
     </span>
   );
