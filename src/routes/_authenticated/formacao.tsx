@@ -66,6 +66,24 @@ function FormationPage() {
       return data as Entry[];
     },
   });
+  const { data: activityStats } = useQuery({
+    queryKey: ["reading-activity-stats", user.id],
+    queryFn: async () => {
+      const [loansRes, membershipsRes, ownedGroupsRes] = await Promise.all([
+        supabase.from("loans").select("id, returned_at").or("owner_id.eq." + user.id + ",borrower_id.eq." + user.id),
+        supabase.from("group_members").select("group_id").eq("user_id", user.id),
+        supabase.from("groups").select("id").eq("created_by", user.id),
+      ]);
+      if (loansRes.error) throw loansRes.error;
+      if (membershipsRes.error) throw membershipsRes.error;
+      if (ownedGroupsRes.error) throw ownedGroupsRes.error;
+      return {
+        loans: loansRes.data.length,
+        returnedLoans: loansRes.data.filter((loan) => Boolean(loan.returned_at)).length,
+        groups: new Set([...membershipsRes.data.map((item) => item.group_id), ...ownedGroupsRes.data.map((item) => item.id)]).size,
+      };
+    },
+  });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -153,13 +171,13 @@ function FormationPage() {
       <section className="rounded-2xl border bg-card p-5 sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Biblioteca de formação</p>
-            <h1 className="mt-1 font-display text-3xl">Seu caminho de leitura</h1>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">Organize o que está lendo, escolha sua próxima obra e reúna conhecimento com propósito.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Seu histórico</p>
+            <h1 className="mt-1 font-display text-3xl">Histórico de leitura</h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">Registre o que já leu, o que está lendo e as obras que pretende conhecer. Este histórico é independente dos empréstimos.</p>
           </div>
           <Button className="w-full sm:w-auto" onClick={() => setAddOpen(true)}><Plus className="size-4" /> Adicionar obra</Button>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-2">
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {([
             { key: "reading", label: "Em leitura", value: counts.reading, color: "text-primary" },
             { key: "completed", label: "Concluídos", value: counts.completed, color: "text-[#A63D32]" },
@@ -172,11 +190,19 @@ function FormationPage() {
             </button>
           ))}
         </div>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {([
+            { label: "Livros no acervo", value: books.length },
+            { label: "Empréstimos realizados", value: activityStats?.loans ?? "—" },
+            { label: "Devoluções concluídas", value: activityStats?.returnedLoans ?? "—" },
+            { label: "Grupos participantes", value: activityStats?.groups ?? "—" },
+          ]).map((item) => <div key={item.label} className="rounded-xl border bg-background/70 p-3"><p className="text-xl font-semibold tabular-nums">{item.value}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.label}</p></div>)}
+        </div>
       </section>
 
       <section className="space-y-3">
         <div>
-          <h2 className="font-display text-xl">Explore por assunto</h2>
+          <h2 className="font-display text-xl">Organize por assunto</h2>
           <p className="text-sm text-muted-foreground">Escolha uma área para abrir seu acervo temático.</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
