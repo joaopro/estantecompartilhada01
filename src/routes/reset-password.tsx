@@ -22,8 +22,12 @@ function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const fromLink = window.location.hash.includes("type=recovery");
-    void supabase.auth.getSession().then(({ data }) => setReady(fromLink || Boolean(data.session)));
+    const recoveryLink =
+      window.location.hash.includes("type=recovery") ||
+      new URLSearchParams(window.location.search).has("code");
+    void supabase.auth.getSession().then(({ data, error }) => {
+      setReady(Boolean(recoveryLink && data.session && !error));
+    });
   }, []);
 
   async function handleSubmit(e: FormEvent) {
