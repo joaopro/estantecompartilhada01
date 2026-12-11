@@ -106,3 +106,55 @@ export async function lookupIsbn(raw: string): Promise<BookDraft | null> {
     category,
   };
 }
+
+
+/** Finds a missing cover using public book catalogues, preferring the exact ISBN. */
+export async function findBookCover(book: Pick<BookDraft, "isbn" | "title" | "authors">): Promise<string | null> {
+  const queries = book.isbn
+    ? [`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(book.isbn)}&maxResults=5`]
+    : [];
+  if (book.title.trim()) {
+    const terms = [`intitle:${book.title.trim()}`, book.authors.trim() ? `inauthor:${book.authors.trim()}` : ""].filter(Boolean).join("+");
+    queries.push(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(terms)}&maxResults=5`);
+  }
+
+  for (const url of queries) {
+    const raw = await getJson(url);
+    const parsed = z.object({
+      items: z.array(z.object({
+        volumeInfo: z.object({
+          industryIdentifiers: z.array(z.object({ identifier: z.string() })).nullish(),
+          imageLinks: z.object({
+            thumbnail: z.string().nullish(),
+            smallThumbnail: z.string().nullish(),
+          }).nullish(),
+        }).nullish(),
+      })).nullish(),
+    }).safeParse(raw);
+    if (!parsed.success) continue;
+    const items = parsed.data.items ?? [];
+    const exact = book.isbn
+      ? items.find((item) => item.volumeInfo?.industryIdentifiers?.some((id) => normalizeIsbn(id.identifier) === normalizeIsbn(book.isbn)))
+      : undefined;
+    const candidate = exact?.volumeInfo?.imageLinks?.thumbnail
+      ?? items.find((item) => item.volumeInfo?.imageLinks?.thumbnail || item.volumeInfo?.imageLinks?.smallThumbnail)?.volumeInfo?.imageLinks?.thumbnail
+      ?? items.find((item) => item.volumeInfo?.imageLinks?.smallThumbnail)?.volumeInfo?.imageLinks?.smallThumbnail;
+    if (candidate) return https(candidate);
+  }
+
+  const searchUrl = book.isbn
+    ? `https://openlibrary.org/search.json?isbn=${encodeURIComponent(book.isbn)}&limit=5`
+    : `https://openlibrary.org/search.json?title=${encodeURIComponent(book.title)}&author=${encodeURIComponent(book.authors)}&limit=5`;
+  const raw = await getJson(searchUrl);
+  const parsed = z.object({
+    docs: z.array(z.object({
+      isbn: z.array(z.string()).nullish(),
+      cover_i: z.number().nullish(),
+    })).nullish(),
+  }).safeParse(raw);
+  if (!parsed.success) return null;
+  const docs = parsed.data.docs ?? [];
+  const exact = book.isbn ? docs.find((doc) => doc.isbn?.includes(book.isbn)) : undefined;
+  const coverId = exact?.cover_i ?? docs.find((doc) => doc.cover_i)?.cover_i;
+  return coverId ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg` : null;
+}
