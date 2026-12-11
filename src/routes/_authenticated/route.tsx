@@ -99,8 +99,6 @@ function AppShell() {
                 <DropdownMenuItem asChild>
                   <Link to="/perfil"><Settings className="size-4" /> Ajustes do perfil</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => void handleSignOut()}>
                   <LogOut className="size-4" /> Sair da conta
