@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Copy, Share2, Camera, Crown, ShieldCheck, BookOpen, Users, Info, UserRound, GraduationCap, Plus, FileText, Link2, Download, Trash2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Copy, Share2, Camera, Crown, ShieldCheck, BookOpen, Users, Info, UserRound, GraduationCap, Plus, FileText, Link2, Download, Trash2, ExternalLink, MessageCircle, ListOrdered } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -52,8 +52,59 @@ function GroupPage() {
   const [materialContent, setMaterialContent] = useState("");
   const [materialUrl, setMaterialUrl] = useState("");
   const [materialFile, setMaterialFile] = useState<File | null>(null);
+  const [discussionBookId, setDiscussionBookId] = useState("");
+  const [discussionText, setDiscussionText] = useState("");
+  const [listDialogOpen, setListDialogOpen] = useState(false);
+  const [listTitle, setListTitle] = useState("");
+  const [listDescription, setListDescription] = useState("");
+  const [listBooksText, setListBooksText] = useState("");
   const avatarInput = useRef<HTMLInputElement>(null);
   const materialFileInput = useRef<HTMLInputElement>(null);
+  const discussionsQuery = useQuery({
+    queryKey: ["group-book-discussions", groupId, discussionBookId],
+    enabled: Boolean(discussionBookId),
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("group_book_discussions").select("*").eq("group_id", groupId).eq("book_id", discussionBookId).order("created_at", { ascending: true });
+      if (error) throw error;
+      return data as { id: string; user_id: string; content: string; created_at: string }[];
+    },
+  });
+  const readingListsQuery = useQuery({
+    queryKey: ["group-reading-lists", groupId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("group_reading_lists").select("*").eq("group_id", groupId).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as { id: string; title: string; description: string; book_titles: string[]; created_at: string }[];
+    },
+  });
+  const postDiscussion = useMutation({
+    mutationFn: async () => {
+      if (!discussionBookId || !discussionText.trim()) throw new Error("Escolha um livro e escreva seu comentário.");
+      const { error } = await (supabase as any).from("group_book_discussions").insert({ group_id: groupId, book_id: discussionBookId, user_id: user.id, content: discussionText.trim() });
+      if (error) throw error;
+    },
+    onSuccess: async () => { setDiscussionText(""); await queryClient.invalidateQueries({ queryKey: ["group-book-discussions", groupId, discussionBookId] }); },
+    onError: (error) => toast.error(friendlyError(error)),
+  });
+  const createReadingList = useMutation({
+    mutationFn: async () => {
+      const title = listTitle.trim();
+      if (!title) throw new Error("Informe o nome da lista.");
+      const bookTitles = listBooksText.split("\\n").map((line) => line.trim()).filter(Boolean);
+      if (!bookTitles.length) throw new Error("Adicione ao menos um livro, um por linha.");
+      const { error } = await (supabase as any).from("group_reading_lists").insert({
+        group_id: groupId, created_by: user.id, title, description: listDescription.trim(), book_titles: bookTitles,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => { setListDialogOpen(false); setListTitle(""); setListDescription(""); setListBooksText(""); await queryClient.invalidateQueries({ queryKey: ["group-reading-lists", groupId] }); toast.success("Lista compartilhada."); },
+    onError: (error) => toast.error(friendlyError(error)),
+  });
+  const deleteReadingList = useMutation({
+    mutationFn: async (id: string) => { const { error } = await (supabase as any).from("group_reading_lists").delete().eq("id", id); if (error) throw error; },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["group-reading-lists", groupId] }); toast.success("Lista removida."); },
+    onError: (error) => toast.error(friendlyError(error)),
+  });
   const materialsQuery = useQuery({
     queryKey: ["group-formation-materials", groupId],
     queryFn: async () => {
@@ -215,6 +266,8 @@ function GroupPage() {
   const tabs = [
     { id: "biblioteca", label: "Biblioteca", icon: BookOpen },
     { id: "formacao", label: "Formação", icon: GraduationCap },
+    { id: "discussoes", label: "Discussões", icon: MessageCircle },
+    { id: "listas", label: "Listas de leitura", icon: ListOrdered },
     { id: "membros", label: "Membros", icon: Users },
     { id: "sobre", label: "Sobre", icon: Info },
   ];
@@ -335,6 +388,30 @@ function GroupPage() {
               </div>
             </li>)}</ul>
           ) : <div className="rounded-xl border border-dashed px-6 py-14 text-center"><GraduationCap className="mx-auto size-9 text-muted-foreground/60" /><h3 className="mt-3 font-display text-xl font-semibold">A formação começa aqui</h3><p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{canManage ? "Adicione o primeiro texto, link ou documento para compartilhar o percurso de formação do grupo." : "A administração ainda não publicou materiais. Quando houver novidades, elas aparecerão nesta seção."}</p></div>}
+        </section>
+      )}
+
+      {activeTab === "discussoes" && (
+        <section className="space-y-5 pt-6">
+          <div><h2 className="font-display text-2xl font-semibold">Discussões por livro</h2><p className="mt-1 text-sm text-muted-foreground">Converse sobre uma obra específica com os demais participantes.</p></div>
+          <div className="max-w-xl space-y-1.5"><Label>Escolha o livro</Label><select value={discussionBookId} onChange={(e) => setDiscussionBookId(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">Selecione um livro do grupo</option>{books.map((book) => <option key={book.id} value={book.id}>{book.title} — {book.authors || "Autor não informado"}</option>)}</select></div>
+          {!books.length ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Ainda não há livros disponíveis para discussão neste grupo.</p> : !discussionBookId ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Selecione uma obra para ver e participar da conversa.</p> : (
+            <div className="space-y-4">
+              <div className="max-h-[50vh] space-y-3 overflow-y-auto rounded-xl border bg-card p-3 sm:p-4">
+                {discussionsQuery.isLoading ? <p className="py-6 text-center text-sm text-muted-foreground">Carregando conversa…</p> : discussionsQuery.data?.length ? discussionsQuery.data.map((post) => <article key={post.id} className="rounded-lg bg-muted/50 p-3"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{nameOf(post.user_id)}</span><span className="text-[10px] text-muted-foreground">{new Date(post.created_at).toLocaleString("pt-BR")}</span></div><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed">{post.content}</p></article>) : <p className="py-8 text-center text-sm text-muted-foreground">Ninguém comentou esta obra ainda. Comece a conversa.</p>}
+              </div>
+              <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); postDiscussion.mutate(); }}><Textarea value={discussionText} onChange={(e) => setDiscussionText(e.target.value)} rows={3} maxLength={3000} placeholder="Compartilhe uma observação, pergunta ou interpretação sobre o livro…" required /><div className="flex justify-end"><Button type="submit" disabled={postDiscussion.isPending || !discussionText.trim()}>Publicar comentário</Button></div></form>
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === "listas" && (
+        <section className="space-y-5 pt-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><h2 className="font-display text-2xl font-semibold">Listas de leitura compartilhadas</h2><p className="mt-1 text-sm text-muted-foreground">Percursos e sequências de livros recomendados para o grupo.</p></div>
+            {canManage && <Dialog open={listDialogOpen} onOpenChange={setListDialogOpen}><Button onClick={() => setListDialogOpen(true)}><Plus className="mr-2 size-4" /> Criar lista</Button><DialogContent className="max-h-[90dvh] w-[calc(100vw-1rem)] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Nova lista de leitura</DialogTitle><DialogDescription>Organize os livros na ordem sugerida. Um título por linha.</DialogDescription></DialogHeader><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); createReadingList.mutate(); }}><div className="space-y-1"><Label>Nome da lista</Label><Input value={listTitle} onChange={(e) => setListTitle(e.target.value)} maxLength={180} placeholder="Ex.: Introdução à filosofia" required /></div><div className="space-y-1"><Label>Apresentação (opcional)</Label><Textarea value={listDescription} onChange={(e) => setListDescription(e.target.value)} rows={2} maxLength={800} /></div><div className="space-y-1"><Label>Livros, na ordem sugerida</Label><Textarea value={listBooksText} onChange={(e) => setListBooksText(e.target.value)} rows={7} maxLength={6000} placeholder={"1. Primeiro livro\n2. Segundo livro\n3. Terceiro livro"} required /></div><DialogFooter><Button type="button" variant="outline" onClick={() => setListDialogOpen(false)}>Cancelar</Button><Button type="submit" disabled={createReadingList.isPending}>Publicar lista</Button></DialogFooter></form></DialogContent></Dialog>}
+          </div>
+          {readingListsQuery.isLoading ? <p className="rounded-xl border p-8 text-center text-sm text-muted-foreground">Carregando listas…</p> : readingListsQuery.data?.length ? <div className="grid gap-3 lg:grid-cols-2">{readingListsQuery.data.map((list) => <article key={list.id} className="min-w-0 rounded-xl border bg-card p-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words font-semibold">{list.title}</h3>{list.description && <p className="mt-1 text-sm text-muted-foreground">{list.description}</p>}</div>{canManage && <Button size="icon" variant="ghost" className="size-8 shrink-0 text-destructive" aria-label="Excluir lista" onClick={() => deleteReadingList.mutate(list.id)}><Trash2 className="size-4" /></Button>}</div><ol className="mt-3 space-y-2 border-l pl-4">{list.book_titles.map((title, index) => <li key={index} className="break-words pl-1 text-sm"><span className="mr-2 text-xs font-semibold text-primary">{index + 1}.</span>{title}</li>)}</ol><p className="mt-3 text-[11px] text-muted-foreground">Criada em {new Date(list.created_at).toLocaleDateString("pt-BR")}</p></article>)}</div> : <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{canManage ? "Crie a primeira sequência de leitura para o grupo." : "Ainda não há listas de leitura publicadas."}</p>}
         </section>
       )}
 
