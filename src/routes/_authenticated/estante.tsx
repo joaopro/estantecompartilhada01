@@ -1,0 +1,152 @@
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { AddBookDialog } from "@/components/add-book-dialog";
+import { BookCover } from "@/components/book-cover";
+import { RouteError, RouteNotFound } from "@/components/route-states";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
+import { friendlyError } from "@/lib/errors";
+import { myBooksQuery, type Book } from "@/lib/queries";
+import { pageHead } from "@/lib/seo";
+
+export const Route = createFileRoute("/_authenticated/estante")({
+  head: () => pageHead("Minha estante — Estante", "Todos os livros que você tem, catalogados."),
+  loader: ({ context }) => context.queryClient.ensureQueryData(myBooksQuery(context.user.id)),
+  errorComponent: RouteError,
+  notFoundComponent: RouteNotFound,
+  component: ShelfPage,
+});
+
+function ShelfPage() {
+  const { user } = Route.useRouteContext();
+  const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
+  const lendableCount = books.filter((b) => b.lendable).length;
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold sm:text-4xl">Minha estante</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {books.length === 0
+              ? "Nenhum livro ainda."
+              : `${books.length} ${books.length === 1 ? "livro" : "livros"} · ${lendableCount} para emprestar`}
+          </p>
+        </div>
+        <AddBookDialog userId={user.id} />
+      </div>
+
+      {books.length === 0 ? (
+        <div className="mt-10 rounded-xl border border-dashed bg-card p-10 text-center">
+          <h2 className="text-xl font-semibold">Comece pelo livro mais perto de você</h2>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+            Toque em “Adicionar livro” e leia o código de barras da contracapa. O resto a Estante
+            preenche.
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+          {books.map((book) => (
+            <ShelfBook key={book.id} book={book} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ShelfBook({ book }: { book: Book }) {
+  const queryClient = useQueryClient();
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["books"] });
+    await queryClient.invalidateQueries({ queryKey: ["group"] });
+  };
+
+  const setLendable = useMutation({
+    mutationFn: async (lendable: boolean) => {
+      const { error } = await supabase.from("books").update({ lendable }).eq("id", book.id);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError: (e) => toast.error(friendlyError(e)),
+  });
+
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("books").delete().eq("id", book.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refresh();
+      await queryClient.invalidateQueries({ queryKey: ["loans"] });
+      toast.success("Livro removido da estante.");
+    },
+    onError: (e) => toast.error(friendlyError(e)),
+  });
+
+  const switchId = `lend-${book.id}`;
+
+  return (
+    <li className="flex flex-col">
+      <div className="relative">
+        <BookCover title={book.title} coverUrl={book.cover_url} />
+        {book.is_lent && (
+          <Badge className="absolute top-2 left-2 bg-ember text-ember-foreground">Emprestado</Badge>
+        )}
+      </div>
+      <h2 className="mt-3 line-clamp-2 font-sans text-sm leading-snug font-semibold">
+        {book.title}
+      </h2>
+      <p className="line-clamp-1 text-xs text-muted-foreground">{book.authors || "Autor não informado"}</p>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Switch
+            id={switchId}
+            checked={book.lendable}
+            disabled={setLendable.isPending}
+            onCheckedChange={(v) => setLendable.mutate(v)}
+          />
+          <Label htmlFor={switchId} className="truncate text-xs font-normal text-muted-foreground">
+            {book.lendable ? "Empresto" : "Não empresto"}
+          </Label>
+        </div>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Remover ${book.title}`}>
+              <Trash2 />
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remover “{book.title}”?</AlertDialogTitle>
+              <AlertDialogDescription>
+                O livro sai da sua estante e o histórico de empréstimos dele é apagado.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Manter</AlertDialogCancel>
+              <AlertDialogAction onClick={() => remove.mutate()}>Remover</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </li>
+  );
+}
