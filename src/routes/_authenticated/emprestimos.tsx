@@ -65,6 +65,14 @@ function LoanCard({loan,role}:{loan:LoanView;role:LoanRole}) {
   const [showRequest,setShowRequest]=useState(false);
   const [days,setDays]=useState("7");
   const [message,setMessage]=useState("");
+  const {data:history=[]}=useQuery({
+    queryKey:["loan-status-history",loan.id],
+    queryFn:async()=>{
+      const {data,error}=await (supabase as any).from("loan_status_history").select("id,old_status,new_status,note,created_at").eq("loan_id",loan.id).order("created_at",{ascending:true});
+      if(error) throw error;
+      return data as {id:string;old_status:string|null;new_status:string;note:string|null;created_at:string}[];
+    }
+  });
   const {data:extensions=[]}=useQuery({
     queryKey:["loan-extensions",loan.id],
     queryFn:async()=>{
@@ -119,6 +127,7 @@ function LoanCard({loan,role}:{loan:LoanView;role:LoanRole}) {
         <dt className="text-muted-foreground">Para quê</dt><dd className="break-words">{loan.purpose}</dd>
         <dt className="text-muted-foreground">Combinado</dt><dd>Concordou em cuidar e repor se perder ou danificar</dd>
       </dl>
+      {history.length>0&&<details className="mt-3 rounded-lg border bg-muted/20 p-3"><summary className="cursor-pointer text-xs font-semibold">Histórico do empréstimo ({history.length} etapas)</summary><ol className="mt-3 space-y-2 border-l pl-4">{history.map((event)=><li key={event.id} className="relative pl-1 text-xs"><p className="font-medium">{event.note ?? (event.old_status ? statusLabel(event.old_status as LoanStatus) + " → " : "") + statusLabel(event.new_status as LoanStatus)}</p><p className="text-muted-foreground">{formatDate(event.created_at)}</p></li>)}</ol></details>}
       {latest&&<div className="mt-3 rounded-lg border bg-muted/30 p-3 text-sm"><p className="font-medium">Prorrogação: {latest.status==="pending"?"aguardando resposta":latest.status==="approved"?"aprovada":"não aprovada"}</p><p className="text-muted-foreground">Pedido de mais {latest.requested_days} dias{latest.message?` · “${latest.message}”`:""}.</p></div>}
       {pending&&role==="owner"&&<div className="mt-3 flex flex-wrap gap-2"><Button size="sm" disabled={decide.isPending} onClick={()=>decide.mutate(true)}>Aceitar prorrogação</Button><Button size="sm" variant="outline" disabled={decide.isPending} onClick={()=>decide.mutate(false)}>Recusar</Button></div>}
       {role==="borrower"&&loan.status==="approved"&&!pending&&<div className="mt-3">
