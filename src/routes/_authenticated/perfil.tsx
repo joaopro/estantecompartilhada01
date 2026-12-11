@@ -36,7 +36,7 @@ const PHONE_COUNTRIES = [
 ] as const;
 
 function parseStoredPhone(value: string | null | undefined) {
-  const digits = (value ?? "").replace(/\\D/g, "");
+  const digits = (value ?? "").replace(/\D/g, "");
   const country = [...PHONE_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length)
     .find((item) => digits.startsWith(item.dial) && digits.length > item.dial.length);
   if (!country) return { countryCode: "BR", national: digits.startsWith("55") ? digits.slice(2) : digits };
@@ -44,7 +44,7 @@ function parseStoredPhone(value: string | null | undefined) {
 }
 
 function formatNationalPhone(value: string, countryCode: string) {
-  const digits = value.replace(/\\D/g, "").slice(0, countryCode === "BR" ? 11 : 15);
+  const digits = value.replace(/\D/g, "").slice(0, countryCode === "BR" ? 11 : 15);
   if (countryCode === "BR") {
     if (digits.length <= 2) return digits;
     const area = digits.slice(0, 2);
@@ -58,8 +58,8 @@ function formatNationalPhone(value: string, countryCode: string) {
       ? `(${digits.slice(0, 3)}) ${digits.slice(3)}`
       : `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
   }
-  if (countryCode === "PT") return digits.replace(/^(\\d{3})(\\d{0,3})(\\d{0,3}).*/, (_, a, b, d) => [a, b, d].filter(Boolean).join(" "));
-  return digits.replace(/(\\d{3})(?=\\d)/g, "$1 ").trim();
+  if (countryCode === "PT") return digits.replace(/^(\d{3})(\d{0,3})(\d{0,3}).*/, (_, a, b, d) => [a, b, d].filter(Boolean).join(" "));
+  return digits.replace(/(\d{3})(?=\d)/g, "$1 ").trim();
 }
 
 async function cropSquareImage(file: File, zoom: number, offsetX: number, offsetY: number) {
@@ -123,7 +123,7 @@ function ProfilePage() {
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("profiles")
-        .update({ display_name: name.trim(), whatsapp: phoneNational.trim() ? `+${selectedCountry.dial}${phoneNational.replace(/\\D/g, "")}` : null }).eq("id", user.id);
+        .update({ display_name: name.trim(), whatsapp: phoneNational.trim() ? `+${selectedCountry.dial}${phoneNational.replace(/\D/g, "")}` : null }).eq("id", user.id);
       if (error) throw error;
       if (email.trim().toLowerCase() !== (user.email ?? "").toLowerCase()) {
         const { error: emailError } = await supabase.auth.updateUser({ email: email.trim() });
@@ -279,7 +279,7 @@ function ProfilePage() {
               <select aria-label="País do telefone" value={phoneCountry} onChange={(e) => setPhoneCountry(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
                 {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name} (+{country.dial})</option>)}
               </select>
-              <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\\D/g, ""))} placeholder={phoneCountry === "BR" ? "(43) 99999-9999" : "Número de telefone"} maxLength={24} inputMode="tel" /></div>
+              <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\D/g, ""))} placeholder={phoneCountry === "BR" ? "(43) 99999-9999" : "Número de telefone"} maxLength={24} inputMode="tel" /></div>
             </div>
             <p className="text-xs text-muted-foreground">O código do país e a formatação são aplicados automaticamente ao digitar.</p>
           </div>
