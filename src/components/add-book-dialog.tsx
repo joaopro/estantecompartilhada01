@@ -74,7 +74,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
 
   const save = useMutation({
     mutationFn: async (book: BookDraft) => {
-      const { error } = await (supabase.from("books") as any).insert({
+      const { error } = await supabase.from("books").insert({
         owner_id: userId,
         isbn: book.isbn,
         title: book.title.trim(),
