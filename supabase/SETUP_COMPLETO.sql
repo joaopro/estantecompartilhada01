@@ -1115,7 +1115,7 @@ where not exists (select 1 from public.loan_status_history h where h.loan_id=l.i
 
 -- Valida respostas com função SECURITY DEFINER para evitar recursão de RLS.
 create or replace function public.validate_group_discussion_parent()
-returns trigger language plpgsql security definer set search_path = '' as $
+returns trigger language plpgsql security definer set search_path = '' as $$
 declare parent_group uuid; parent_book uuid; parent_parent uuid;
 begin
   if new.parent_id is null then return new; end if;
