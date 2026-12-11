@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, BookOpen, ClipboardList, Users, CheckCircle2, Clock3, Handshake } from "lucide-react";
+import { ArrowLeft, BookOpen, ClipboardList, Users, CheckCircle2, Handshake } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/seo";
@@ -14,11 +14,15 @@ function ProfileStatisticsPage() {
   const { data: stats, isLoading, error } = useQuery({
     queryKey: ["profile-statistics"],
     queryFn: async () => {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user) throw new Error("Sessão não encontrada.");
+      const userId = auth.user.id;
       const [books, loans, groups, reviews] = await Promise.all([
-        supabase.from("books").select("id,lendable,is_lent", { count: "exact" }).eq("owner_id", (await supabase.auth.getUser()).data.user?.id ?? ""),
+        supabase.from("books").select("id,lendable,is_lent", { count: "exact" }).eq("owner_id", userId),
         supabase.from("loans").select("id,status,owner_id,borrower_id", { count: "exact" }),
-        supabase.from("group_members").select("group_id", { count: "exact" }).eq("user_id", (await supabase.auth.getUser()).data.user?.id ?? ""),
-        supabase.from("book_reviews").select("id", { count: "exact" }).eq("reviewer_id", (await supabase.auth.getUser()).data.user?.id ?? ""),
+        supabase.from("group_members").select("group_id", { count: "exact" }).eq("user_id", userId),
+        supabase.from("book_reviews").select("id", { count: "exact" }).eq("reviewer_id", userId),
       ]);
       for (const result of [books, loans, groups, reviews]) if (result.error) throw result.error;
       const allLoans = loans.data ?? [];
