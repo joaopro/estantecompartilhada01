@@ -79,9 +79,9 @@
   --color-spine-4: var(--spine-4);
   --color-spine-5: var(--spine-5);
   --shadow-book: var(--shadow-book);
-  --font-sans: "IM Fell English", Georgia, serif;
-  --font-display: "UnifrakturMaguntia", "IM Fell English", Georgia, serif;
-  --font-google: "IM Fell English", Georgia, serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-google: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -92,8 +92,8 @@
   --card-foreground: oklch(0.235 0.035 55);
   --popover: oklch(0.985 0.014 82);
   --popover-foreground: oklch(0.235 0.035 55);
-  --primary: oklch(0.31 0.065 151);
-  --primary-foreground: oklch(0.98 0.012 85);
+  --primary: oklch(0.39 0.16 258);
+  --primary-foreground: oklch(0.99 0.008 85);
   --secondary: oklch(0.91 0.035 78);
   --secondary-foreground: oklch(0.28 0.03 55);
   --muted: oklch(0.925 0.022 80);
@@ -104,15 +104,15 @@
   --destructive-foreground: oklch(0.98 0.012 85);
   --border: oklch(0.84 0.035 76);
   --input: oklch(0.82 0.035 76);
-  --ring: oklch(0.31 0.065 151);
-  --ember: oklch(0.53 0.13 39);
+  --ring: oklch(0.39 0.16 258);
+  --ember: oklch(0.48 0.18 27);
   --ember-foreground: oklch(0.98 0.012 85);
   --wood: oklch(0.34 0.055 52);
-  --spine-1: oklch(0.31 0.065 151);
-  --spine-2: oklch(0.53 0.13 39);
-  --spine-3: oklch(0.39 0.075 260);
-  --spine-4: oklch(0.72 0.11 82);
-  --spine-5: oklch(0.38 0.09 18);
+  --spine-1: oklch(0.39 0.16 258);
+  --spine-2: oklch(0.48 0.18 27);
+  --spine-3: oklch(0.36 0.14 258);
+  --spine-4: oklch(0.74 0.13 78);
+  --spine-5: oklch(0.48 0.18 27);
   --shadow-book: 0 10px 24px -12px color-mix(in oklab, var(--foreground) 45%, transparent);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -121,12 +121,12 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.955 0.022 82);
   --sidebar-foreground: oklch(0.235 0.035 55);
-  --sidebar-primary: oklch(0.31 0.065 151);
+  --sidebar-primary: oklch(0.39 0.16 258);
   --sidebar-primary-foreground: oklch(0.985 0.014 82);
   --sidebar-accent: oklch(0.91 0.035 78);
   --sidebar-accent-foreground: oklch(0.235 0.035 55);
   --sidebar-border: oklch(0.84 0.035 76);
-  --sidebar-ring: oklch(0.31 0.065 151);
+  --sidebar-ring: oklch(0.39 0.16 258);
 }
 
 .dark {
@@ -137,7 +137,7 @@
   --card-foreground: oklch(0.93 0.018 82);
   --popover: oklch(0.235 0.03 65);
   --popover-foreground: oklch(0.93 0.018 82);
-  --primary: oklch(0.66 0.085 145);
+  --primary: oklch(0.68 0.13 258);
   --primary-foreground: oklch(0.17 0.025 60);
   --secondary: oklch(0.31 0.035 65);
   --secondary-foreground: oklch(0.93 0.018 82);
@@ -149,7 +149,7 @@
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.66 0.085 145);
+  --ring: oklch(0.68 0.13 258);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -157,12 +157,12 @@
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.235 0.03 65);
   --sidebar-foreground: oklch(0.93 0.018 82);
-  --sidebar-primary: oklch(0.66 0.085 145);
+  --sidebar-primary: oklch(0.68 0.13 258);
   --sidebar-primary-foreground: oklch(0.985 0.014 82);
   --sidebar-accent: oklch(0.34 0.04 70);
   --sidebar-accent-foreground: oklch(0.93 0.018 82);
   --sidebar-border: oklch(0.93 0.018 82 / 12%);
-  --sidebar-ring: oklch(0.66 0.085 145);
+  --sidebar-ring: oklch(0.68 0.13 258);
 }
 
 @layer base {
@@ -251,64 +251,32 @@ button, a {
 }
 
 
-/* Cabeçalho inspirado nas iluminuras medievais: pergaminho, azul, rubrica e ouro. */
-.manuscript-header {
-  position: sticky;
-  color: oklch(0.27 0.045 52);
-  border-color: oklch(0.62 0.075 63 / 55%);
-  background:
-    radial-gradient(ellipse at 12% 50%, oklch(0.92 0.055 78 / 75%), transparent 34%),
-    radial-gradient(ellipse at 88% 45%, oklch(0.91 0.06 76 / 65%), transparent 32%),
-    linear-gradient(90deg, oklch(0.91 0.055 78), oklch(0.97 0.025 83) 48%, oklch(0.91 0.055 78));
-}
-.manuscript-header::before,
-.manuscript-header::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, oklch(0.43 0.11 255), oklch(0.65 0.12 65), oklch(0.52 0.16 30), oklch(0.43 0.11 255), transparent);
-  opacity: .8;
-}
-.manuscript-header::before { top: 0; }
-.manuscript-header::after { bottom: 0; opacity: .55; }
-.manuscript-header nav a { color: oklch(0.35 0.045 52); }
-.manuscript-header nav a:hover { background: oklch(0.83 0.07 77 / 55%); color: oklch(0.24 0.045 52); }
-.manuscript-header nav a[aria-current="page"] {
-  color: oklch(0.97 0.02 83);
-  background: oklch(0.34 0.105 255);
-  box-shadow: inset 0 0 0 1px oklch(0.78 0.11 78 / 55%), 0 2px 8px oklch(0.25 0.04 52 / 18%);
-}
-.manuscript-header button { color: oklch(0.32 0.05 52); }
 
 
-/* Tipografia de códice: títulos góticos e texto serifado humanista. */
-.font-manuscript {
-  font-family: "UnifrakturMaguntia", "IM Fell English", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: .015em;
+/* Paleta da iluminura: azul ultramarino, rubrica vermelha e ouro. */
+:root {
+  --primary: oklch(0.39 0.16 258);
+  --primary-foreground: oklch(0.99 0.008 85);
+  --ring: oklch(0.39 0.16 258);
+  --ember: oklch(0.48 0.18 27);
+  --spine-1: oklch(0.39 0.16 258);
+  --spine-2: oklch(0.48 0.18 27);
+  --spine-3: oklch(0.36 0.14 258);
+  --spine-4: oklch(0.74 0.13 78);
+  --spine-5: oklch(0.48 0.18 27);
+  --sidebar-primary: oklch(0.39 0.16 258);
+  --sidebar-ring: oklch(0.39 0.16 258);
 }
-body {
-  font-family: "IM Fell English", Georgia, serif;
-  font-size: 1.025rem;
-  letter-spacing: .005em;
-}
-h1, h2, h3, .font-display {
-  font-family: "UnifrakturMaguntia", "IM Fell English", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: .015em;
+.dark {
+  --primary: oklch(0.68 0.13 258);
+  --primary-foreground: oklch(0.16 0.025 255);
+  --ring: oklch(0.68 0.13 258);
+  --ember: oklch(0.66 0.16 28);
+  --sidebar-primary: oklch(0.68 0.13 258);
+  --sidebar-ring: oklch(0.68 0.13 258);
 }
 .manuscript-header {
-  background:
-    radial-gradient(ellipse at 12% 50%, oklch(0.92 0.055 78 / 82%), transparent 34%),
-    radial-gradient(ellipse at 88% 45%, oklch(0.91 0.06 76 / 72%), transparent 32%),
-    repeating-linear-gradient(0deg, oklch(0.55 0.05 68 / 3%) 0 1px, transparent 1px 4px),
-    linear-gradient(90deg, #e9d9b6, #f6edda 48%, #e9d9b6);
-}
-.manuscript-header nav a,
-.manuscript-header button {
-  font-family: "IM Fell English", Georgia, serif;
-  font-size: 1.02rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  border-color: var(--border);
 }
