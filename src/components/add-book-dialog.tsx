@@ -40,6 +40,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
   const [draft, setDraft] = useState<BookDraft | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [lendable, setLendable] = useState(true);
+  const [category, setCategory] = useState("");
 
   function reset() {
     setCode("");
@@ -48,6 +49,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
     setDraft(null);
     setHint(null);
     setLendable(true);
+    setCategory("");
   }
 
   async function search(raw: string) {
@@ -72,7 +74,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
 
   const save = useMutation({
     mutationFn: async (book: BookDraft) => {
-      const { error } = await supabase.from("books").insert({
+      const { error } = await (supabase.from("books") as any).insert({
         owner_id: userId,
         isbn: book.isbn,
         title: book.title.trim(),
@@ -81,6 +83,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
         published_year: book.published_year.trim(),
         cover_url: book.cover_url,
         lendable,
+        category: category || null,
       });
       if (error) throw error;
     },
@@ -218,6 +221,13 @@ export function AddBookDialog({ userId }: { userId: string }) {
                   maxLength={4}
                 />
               </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="book-category">Categoria</Label>
+              <select id="book-category" value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">Sem categoria</option>
+                {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
             </div>
             <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
               <Label htmlFor="book-lendable" className="font-normal">
