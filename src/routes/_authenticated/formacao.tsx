@@ -192,7 +192,7 @@ function FormationPage() {
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {([
-            { label: "Livros no acervo", value: books.length },
+            { label: "Livros cadastrados", value: books.length },
             { label: "Empréstimos realizados", value: activityStats?.loans ?? "—" },
             { label: "Devoluções concluídas", value: activityStats?.returnedLoans ?? "—" },
             { label: "Grupos participantes", value: activityStats?.groups ?? "—" },
@@ -224,8 +224,8 @@ function FormationPage() {
       </section>
 
       <section className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div><h2 className="font-display text-lg">Meu acervo de formação</h2><p className="text-sm text-muted-foreground">Consulte e atualize o estado de todas as suas leituras.</p></div>
-        <Button variant="outline" onClick={() => { setStatusFilter("all"); setCategoryFilter("all"); setLibraryOpen(true); }}>Abrir meu percurso <ChevronRight className="size-4" /></Button>
+        <div><h2 className="font-display text-lg">Meu acervo de leitura</h2><p className="text-sm text-muted-foreground">Consulte e atualize o estado de todas as suas leituras.</p></div>
+        <Button variant="outline" onClick={() => { setStatusFilter("all"); setCategoryFilter("all"); setLibraryOpen(true); }}>Abrir histórico <ChevronRight className="size-4" /></Button>
       </section>
 
       <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
