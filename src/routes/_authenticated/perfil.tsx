@@ -311,15 +311,30 @@ function ProfilePage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="profile-whatsapp">WhatsApp</Label>
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_76px_minmax(0,1.2fr)]">
-              <select aria-label="País do telefone" value={phoneCountry} onChange={(e) => { setPhoneCountry(e.target.value); setPhoneNational(""); }} className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
-                {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name}</option>)}
-              </select>
-              <div className="flex h-10 items-center rounded-md border border-input bg-muted/50 px-3 text-sm font-semibold text-muted-foreground" aria-label={`Código internacional +${selectedCountry.dial}`}>+{selectedCountry.dial}</div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_76px_minmax(0,1.2fr)]">
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor="profile-phone-country" className="text-xs">País</Label>
+                <select id="profile-phone-country" value={phoneCountry} onChange={(e) => { setPhoneCountry(e.target.value); setPhoneNational(""); }} className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring sm:px-3">
+                  {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name}</option>)}
+                </select>
+              </div>
+              <div className="min-w-0 space-y-1">
+                <Label className="text-xs">Código</Label>
+                <div className="flex h-10 items-center justify-center rounded-md border border-input bg-muted/50 px-3 text-sm font-semibold text-muted-foreground" aria-label={`Código internacional +${selectedCountry.dial}`}>+{selectedCountry.dial}</div>
+              </div>
               {phoneCountry === "BR" ? <>
-                <div className="space-y-1"><Label htmlFor="profile-phone-ddd" className="text-xs">DDD</Label><Input id="profile-phone-ddd" value={phoneAreaCode} onChange={(e) => setPhoneNational((e.target.value.replace(/\D/g, "").slice(0, 2)) + phoneLocalNumber)} placeholder="43" maxLength={2} inputMode="numeric" /></div>
-                <div className="space-y-1"><Label htmlFor="profile-whatsapp" className="text-xs">Número</Label><div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={formatNationalPhone(phoneLocalNumber, "BR").replace(/^\(\d{0,2}\)\s*/, "")} onChange={(e) => setPhoneNational(phoneAreaCode + e.target.value.replace(/\D/g, "").slice(0, 9))} placeholder="99999-9999" maxLength={10} inputMode="tel" /></div></div>
-              </> : <div className="relative sm:col-span-1"><Label htmlFor="profile-whatsapp" className="sr-only">Número com DDD ou código de área</Label><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\D/g, ""))} placeholder="Número de telefone" maxLength={24} inputMode="tel" /></div>}
+                <div className="min-w-0 space-y-1">
+                  <Label htmlFor="profile-phone-ddd" className="text-xs">DDD</Label>
+                  <Input id="profile-phone-ddd" className="h-10 w-full" value={phoneAreaCode} onChange={(e) => setPhoneNational((e.target.value.replace(/\D/g, "").slice(0, 2)) + phoneLocalNumber)} placeholder="43" maxLength={2} inputMode="numeric" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <Label htmlFor="profile-whatsapp" className="text-xs">Número</Label>
+                  <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="h-10 pl-9" value={formatNationalPhone(phoneLocalNumber, "BR").replace(/^\(\d{0,2}\)\s*/, "")} onChange={(e) => setPhoneNational(phoneAreaCode + e.target.value.replace(/\D/g, "").slice(0, 9))} placeholder="99999-9999" maxLength={10} inputMode="tel" /></div>
+                </div>
+              </> : <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
+                <Label htmlFor="profile-whatsapp" className="text-xs">Número com DDD</Label>
+                <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="h-10 pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\D/g, ""))} placeholder="Número de telefone" maxLength={24} inputMode="tel" /></div>
+              </div>}
             </div>
             <p className="text-xs text-muted-foreground">Selecione o país, confira o código internacional e informe o DDD junto com o número. O formato é ajustado automaticamente.</p>
           </div>
