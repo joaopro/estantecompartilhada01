@@ -329,6 +329,7 @@ export type Database = {
       generate_loan_due_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       can_manage_group: { Args: { p_group_id: string }; Returns: boolean }
       set_group_avatar: { Args: { p_group_id: string; p_avatar_url: string }; Returns: undefined }
+      set_group_description: { Args: { p_group_id: string; p_description: string | null }; Returns: undefined }
       set_group_member_role: { Args: { p_group_id: string; p_user_id: string; p_role: string }; Returns: undefined }
       remove_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined }
       create_group: {
