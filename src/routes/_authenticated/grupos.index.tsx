@@ -14,6 +14,9 @@ import { groupsQuery } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/grupos/")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    convite: typeof search.convite === "string" ? search.convite : undefined,
+  }),
   head: () => pageHead("Grupos — Estante", "Os grupos com quem você compartilha a sua estante."),
   loader: ({ context }) => context.queryClient.ensureQueryData(groupsQuery()),
   errorComponent: RouteError,
@@ -25,8 +28,9 @@ function GroupsPage() {
   const { data: groups } = useSuspenseQuery(groupsQuery());
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { convite } = Route.useSearch();
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(() => convite ?? "");
 
   const open = async (groupId: string) => {
     await queryClient.invalidateQueries({ queryKey: ["groups"] });
