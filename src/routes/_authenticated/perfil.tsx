@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck, Phone } from "lucide-react";
+import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck, Phone, Pencil } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
@@ -112,6 +112,7 @@ function ProfilePage() {
   const whatsapp = formatNationalPhone(phoneNational, phoneCountry);
   const selectedCountry = PHONE_COUNTRIES.find((country) => country.code === phoneCountry) ?? PHONE_COUNTRIES[0];
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
+  const [avatarEditLoading, setAvatarEditLoading] = useState(false);
   const pendingAvatarUrl = useMemo(() => pendingAvatar ? URL.createObjectURL(pendingAvatar) : null, [pendingAvatar]);
   useEffect(() => () => { if (pendingAvatarUrl) URL.revokeObjectURL(pendingAvatarUrl); }, [pendingAvatarUrl]);
   const [cropZoom, setCropZoom] = useState([1]);
@@ -152,13 +153,18 @@ function ProfilePage() {
     onError: (e) => toast.error(friendlyError(e)),
   });
   const uploadAvatar = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, originalFile }: { file: File; originalFile?: File }) => {
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
         throw new Error("Use uma imagem JPG, PNG ou WebP.");
       }
       if (file.size > 2 * 1024 * 1024) throw new Error("A imagem deve ter no máximo 2 MB.");
       const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      const path = `${user.id}/avatar.${extension}`;
+      if (originalFile) {
+        const sourcePath = `${user.id}/avatar-source.${extension}`;
+        const { error: sourceError } = await supabase.storage.from("avatars").upload(sourcePath, originalFile, { upsert: true, contentType: originalFile.type, cacheControl: "3600" });
+        if (sourceError) throw sourceError;
+      }
+      const path = `${user.id}/avatar.jpg`;
       const { error: uploadError } = await supabase.storage.from("avatars")
         .upload(path, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
       if (uploadError) throw uploadError;
@@ -195,6 +201,33 @@ function ProfilePage() {
     },
     onError: (e) => toast.error(friendlyError(e)),
   });
+
+  async function openCurrentAvatarEditor() {
+    if (!profile?.avatar_url) return;
+    setAvatarEditLoading(true);
+    try {
+      const { data: storedFiles, error: listError } = await supabase.storage.from("avatars").list(user.id);
+      if (listError) throw listError;
+      const source = (storedFiles ?? []).find((item) => item.name.startsWith("avatar-source."));
+      let file: File;
+      if (source) {
+        const { data, error } = await supabase.storage.from("avatars").download(`${user.id}/${source.name}`);
+        if (error) throw error;
+        file = new File([data], source.name, { type: data.type || "image/jpeg" });
+      } else {
+        const response = await fetch(profile.avatar_url);
+        if (!response.ok) throw new Error("Não foi possível carregar a foto atual.");
+        const blob = await response.blob();
+        file = new File([blob], "avatar-atual.jpg", { type: blob.type || "image/jpeg" });
+      }
+      setPendingAvatar(file);
+      setCropZoom([1]); setCropX([0]); setCropY([0]);
+    } catch (error) {
+      toast.error(friendlyError(error));
+    } finally {
+      setAvatarEditLoading(false);
+    }
+  }
 
   const readerTitle =
     books.length >= 100 ? "Bibliotecário da comunidade" :
@@ -244,6 +277,7 @@ function ProfilePage() {
               <Button type="button" size="sm" variant="outline" disabled={uploadAvatar.isPending} onClick={() => document.getElementById("avatar-upload")?.click()}>
                 <Camera className="size-4" /> {uploadAvatar.isPending ? "Enviando…" : "Alterar foto"}
               </Button>
+              {profile?.avatar_url && <Button type="button" size="sm" variant="outline" disabled={avatarEditLoading || uploadAvatar.isPending} onClick={() => void openCurrentAvatarEditor()}><Pencil className="size-4" /> {avatarEditLoading ? "Abrindo…" : "Ajustar foto"}</Button>}
               {profile?.avatar_url && <Button type="button" size="sm" variant="ghost" disabled={removeAvatar.isPending} onClick={() => removeAvatar.mutate()}>Remover</Button>}
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">JPG, PNG ou WebP · até 2 MB · ajuste o enquadramento antes de salvar</p>
@@ -275,13 +309,14 @@ function ProfilePage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="profile-whatsapp">WhatsApp</Label>
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-              <select aria-label="País do telefone" value={phoneCountry} onChange={(e) => setPhoneCountry(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
-                {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name} (+{country.dial})</option>)}
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)]">
+              <select aria-label="País do telefone" value={phoneCountry} onChange={(e) => { setPhoneCountry(e.target.value); setPhoneNational(""); }} className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
+                {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name}</option>)}
               </select>
-              <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\D/g, ""))} placeholder={phoneCountry === "BR" ? "(43) 99999-9999" : "Número de telefone"} maxLength={24} inputMode="tel" /></div>
+              <div className="flex h-10 items-center rounded-md border border-input bg-muted/50 px-3 text-sm font-semibold text-muted-foreground" aria-label={`Código internacional +${selectedCountry.dial}`}>+{selectedCountry.dial}</div>
+              <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\D/g, ""))} placeholder={phoneCountry === "BR" ? "(43) 99999-9999" : "DDD e número"} maxLength={24} inputMode="tel" /></div>
             </div>
-            <p className="text-xs text-muted-foreground">O código do país e a formatação são aplicados automaticamente ao digitar.</p>
+            <p className="text-xs text-muted-foreground">Selecione o país, confira o código internacional e informe o DDD junto com o número. O formato é ajustado automaticamente.</p>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="profile-email">E-mail da conta</Label>
@@ -312,7 +347,7 @@ function ProfilePage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">Ajustar fotografia</DialogTitle>
-            <DialogDescription>Arraste os controles para centralizar o rosto ou o elemento principal antes de salvar.</DialogDescription>
+            <DialogDescription>Ajuste o zoom e a posição. Ao editar uma foto já enviada, a Estante reaproveita o arquivo original quando ele está disponível.</DialogDescription>
           </DialogHeader>
           {pendingAvatar && <div className="mx-auto size-64 overflow-hidden rounded-full border-4 border-card bg-muted shadow-inner">
             <img
@@ -342,7 +377,8 @@ function ProfilePage() {
               if (!pendingAvatar) return;
               try {
                 const cropped = await cropSquareImage(pendingAvatar, cropZoom[0], cropX[0], cropY[0]);
-                await uploadAvatar.mutateAsync(cropped);
+                const isOriginalUpload = pendingAvatar.name !== "avatar-atual.jpg" && !pendingAvatar.name.startsWith("avatar-source.");
+                await uploadAvatar.mutateAsync({ file: cropped, originalFile: isOriginalUpload ? pendingAvatar : undefined });
                 setPendingAvatar(null);
               } catch (error) {
                 toast.error(error instanceof Error ? error.message : "Não foi possível ajustar a imagem.");
