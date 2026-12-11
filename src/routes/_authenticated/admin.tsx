@@ -31,10 +31,12 @@ type AdminData = {
 function AdminDashboard() {
   const qc = useQueryClient();
   const [search,setSearch] = useState("");
+  const { data: authData } = useQuery({ queryKey: ["current-auth-user"], queryFn: async () => { const { data, error } = await supabase.auth.getUser(); if (error) throw error; return data.user; } });
   const {data,isLoading,error,refetch} = useQuery({
-    queryKey:["platform-admin-overview"],
+    queryKey:["platform-admin-overview", authData?.id],
+    enabled: Boolean(authData?.id),
     queryFn:async()=>{
-      const {data:role,error:re}=await supabase.from("platform_admins").select("user_id").maybeSingle();
+      const {data:role,error:re}=await supabase.from("platform_admins").select("user_id").eq("user_id", authData?.id ?? "").maybeSingle();
       if(re) throw re;
       if(!role) throw new Error("Esta conta não possui permissão de superadministrador.");
       const {data,error}=await supabase.rpc("platform_admin_overview");
