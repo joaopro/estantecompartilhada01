@@ -90,7 +90,7 @@ function GroupPage() {
     mutationFn: async () => {
       const title = listTitle.trim();
       if (!title) throw new Error("Informe o nome da lista.");
-      const bookTitles = listBooksText.split("\\n").map((line) => line.trim()).filter(Boolean);
+      const bookTitles = listBooksText.split("\n").map((line) => line.trim()).filter(Boolean);
       if (!bookTitles.length) throw new Error("Adicione ao menos um livro, um por linha.");
       const { error } = await (supabase as any).from("group_reading_lists").insert({
         group_id: groupId, created_by: user.id, title, description: listDescription.trim(), book_titles: bookTitles,
