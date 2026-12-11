@@ -40,6 +40,7 @@ function GroupPage() {
   const [requesting, setRequesting] = useState<Book | null>(null);
   const [bookSearch, setBookSearch] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("all");
 
   const { group, members, books } = data;
   const nameOf = (id: string) => members.find((m) => m.userId === id)?.name ?? "Alguém do grupo";
@@ -55,7 +56,8 @@ function GroupPage() {
       book.authors.toLocaleLowerCase("pt-BR").includes(term) ||
       nameOf(book.owner_id).toLocaleLowerCase("pt-BR").includes(term);
     const matchesAvailability = !availableOnly || (book.lendable && !book.is_lent);
-    return matchesSearch && matchesAvailability;
+    const matchesCategory = categoryFilter === "all" || book.category === categoryFilter;
+    return matchesSearch && matchesAvailability && matchesCategory;
   });
 
   const leave = useMutation({
@@ -165,6 +167,10 @@ function GroupPage() {
             aria-label="Buscar livros do grupo"
             className="sm:max-w-md"
           />
+          <select aria-label="Filtrar por categoria" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+            <option value="all">Todas as categorias</option>
+            {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
           <div className="flex items-center gap-2">
             <Switch id="available-only" checked={availableOnly} onCheckedChange={setAvailableOnly} />
             <Label htmlFor="available-only" className="text-sm font-normal">Só disponíveis para empréstimo</Label>
