@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck, Phone, Pencil } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
@@ -120,6 +120,7 @@ function ProfilePage() {
   const [cropZoom, setCropZoom] = useState([1]);
   const [cropX, setCropX] = useState([0]);
   const [cropY, setCropY] = useState([0]);
+  const dragStart = useRef<{ x: number; y: number; cropX: number; cropY: number } | null>(null);
   const [email, setEmail] = useState(user.email ?? "");
   const [passwordEmailSent, setPasswordEmailSent] = useState(false);
 
@@ -367,28 +368,39 @@ function ProfilePage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">Ajustar fotografia</DialogTitle>
-            <DialogDescription>Ajuste o zoom e a posição. Ao editar uma foto já enviada, a Estante reaproveita o arquivo original quando ele está disponível.</DialogDescription>
+            <DialogDescription>Arraste a foto para enquadrar e use o controle para aproximar. É só isso.</DialogDescription>
           </DialogHeader>
-          {pendingAvatar && <div className="mx-auto size-64 overflow-hidden rounded-full border-4 border-card bg-muted shadow-inner">
+          {pendingAvatar && <div
+            className="relative mx-auto size-64 touch-none select-none overflow-hidden rounded-full border-4 border-card bg-muted shadow-inner cursor-grab active:cursor-grabbing"
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              dragStart.current = { x: event.clientX, y: event.clientY, cropX: cropX[0], cropY: cropY[0] };
+            }}
+            onPointerMove={(event) => {
+              if (!dragStart.current) return;
+              const start = dragStart.current;
+              const sensitivity = 100 / (320 * Math.max(cropZoom[0] - 1, 0.25));
+              setCropX([Math.max(-100, Math.min(100, start.cropX + (event.clientX - start.x) * sensitivity))]);
+              setCropY([Math.max(-100, Math.min(100, start.cropY + (event.clientY - start.y) * sensitivity))]);
+            }}
+            onPointerUp={() => { dragStart.current = null; }}
+            onPointerCancel={() => { dragStart.current = null; }}
+            onLostPointerCapture={() => { dragStart.current = null; }}
+          >
             <img
               src={pendingAvatarUrl ?? undefined}
               alt="Prévia do enquadramento"
-              className="size-full object-cover"
-              style={{ objectPosition: `${50 + cropX[0] / 2}% ${50 + cropY[0] / 2}%`, transform: `scale(${cropZoom[0]})` }}
+              draggable={false}
+              className="size-full pointer-events-none object-cover"
+              style={{ transform: `translate(${cropX[0] * (cropZoom[0] - 1) / 2}%, ${cropY[0] * (cropZoom[0] - 1) / 2}%) scale(${cropZoom[0]})` }}
             />
+            <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-white">Arraste para ajustar</span>
           </div>}
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm"><Label>Zoom</Label><span className="text-muted-foreground">{cropZoom[0].toFixed(1)}×</span></div>
-              <Slider min={1} max={3} step={0.05} value={cropZoom} onValueChange={setCropZoom} />
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm"><Label>Centralização horizontal</Label><span className="text-muted-foreground">{cropX[0]}</span></div>
-              <Slider min={-100} max={100} step={1} value={cropX} onValueChange={setCropX} />
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm"><Label>Centralização vertical</Label><span className="text-muted-foreground">{cropY[0]}</span></div>
-              <Slider min={-100} max={100} step={1} value={cropY} onValueChange={setCropY} />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm"><Label>Zoom</Label><span className="text-muted-foreground">{cropZoom[0].toFixed(1)}×</span></div>
+            <Slider min={1} max={3} step={0.05} value={cropZoom} onValueChange={setCropZoom} />
+            <div className="flex justify-end">
+              <Button type="button" variant="ghost" size="sm" onClick={() => { setCropZoom([1]); setCropX([0]); setCropY([0]); }}>Centralizar</Button>
             </div>
           </div>
           <DialogFooter>
