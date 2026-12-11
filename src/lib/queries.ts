@@ -26,7 +26,7 @@ export function displayName(name: string | null | undefined): string {
 
 async function profilesFor(ids: string[]): Promise<Map<string, { name: string; avatarUrl: string | null }>> {
   const profiles = new Map<string, { name: string; avatarUrl: string | null }>();
-  if (ids.length === 0) return names;
+  if (ids.length === 0) return profiles;
   const { data, error } = await supabase.from("profiles").select("id, display_name, avatar_url").in("id", ids);
   if (error) throw error;
   for (const p of data) profiles.set(p.id, { name: p.display_name, avatarUrl: p.avatar_url });
