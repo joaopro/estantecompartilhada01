@@ -277,6 +277,7 @@ export type Database = {
         Row: {
           created_at: string
           display_name: string
+          whatsapp: string | null
           id: string
           avatar_url: string | null
         }
@@ -284,6 +285,7 @@ export type Database = {
         Insert: {
           created_at?: string
           display_name?: string
+          whatsapp?: string | null
           id: string
           avatar_url?: string | null
         }
