@@ -70,6 +70,16 @@ function GroupsPage() {
         Quem está no mesmo grupo vê as estantes uns dos outros e pode pedir livros emprestados.
       </p>
 
+      {convite && (
+        <section className="mt-6 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <p className="font-semibold">Você recebeu um convite para um grupo</p>
+          <p className="mt-1 text-sm text-muted-foreground">O código já foi preenchido. Confirme para entrar na comunidade.</p>
+          <Button className="mt-3" disabled={join.isPending || !code.trim()} onClick={() => join.mutate()}>
+            {join.isPending ? "Entrando…" : "Aceitar convite e entrar"}
+          </Button>
+        </section>
+      )}
+
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         <form onSubmit={submit(() => join.mutate())} className="rounded-xl border bg-card p-5">
           <h2 className="text-xl font-semibold">Entrar em um grupo</h2>
