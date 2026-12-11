@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Camera, UserRound } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft, Camera, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -101,6 +101,11 @@ function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      <div className="mb-5">
+        <Link to="/estante" className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/80 px-3.5 py-2 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground">
+          <ArrowLeft className="size-4" /> Voltar à estante
+        </Link>
+      </div>
       <div className="mb-7">
         <p className="text-[10px] font-semibold tracking-[0.22em] text-ember uppercase">Sua identidade na comunidade</p>
         <h1 className="mt-2 font-display text-4xl font-medium tracking-tight sm:text-5xl">Meu perfil</h1>
