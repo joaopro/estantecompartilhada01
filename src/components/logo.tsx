@@ -2,24 +2,23 @@ import { cn } from "@/lib/utils";
 
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className={cn("size-8", className)} fill="none">
-      <rect x="3" y="3" width="58" height="58" rx="17" className="fill-primary" />
-      <path d="M32 13.5c-7-4-14-3.7-20-1v34c6-2.7 13-3 20 1 7-4 14-3.7 20-1v-34c-6-2.7-13-3-20 1Z" className="stroke-primary-foreground" strokeWidth="2" strokeLinejoin="round"/>
-      <path d="M32 14v33" className="stroke-primary-foreground/70" strokeWidth="1.7"/>
-      <path d="m17 21 9 2m-9 6 9 2m12-8 9-2m-9 8 9-2" className="stroke-primary-foreground/65" strokeWidth="1.5" strokeLinecap="round"/>
-      <path d="m32 8 1.8 3.2L37 13l-3.2 1.8L32 18l-1.8-3.2L27 13l3.2-1.8L32 8Z" className="fill-[oklch(0.78_0.11_82)]"/>
-      <path d="M13 52h38" className="stroke-[oklch(0.78_0.11_82)]" strokeWidth="1.6" strokeLinecap="round"/>
+    <svg viewBox="0 0 48 48" aria-hidden="true" className={cn("size-8 shrink-0", className)} fill="none">
+      <path d="M24 3.5 40.5 9v13.2c0 10.1-6.6 17.7-16.5 22.3C14.1 39.9 7.5 32.3 7.5 22.2V9L24 3.5Z" className="fill-primary/10" />
+      <path d="M24 3.5 40.5 9v13.2c0 10.1-6.6 17.7-16.5 22.3C14.1 39.9 7.5 32.3 7.5 22.2V9L24 3.5Z" className="stroke-primary" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M24 17.1c-4.5-2.6-8.7-2.6-12.1-.9v15.1c3.7-1.6 7.8-1.4 12.1 1.2 4.3-2.6 8.4-2.8 12.1-1.2V16.2c-3.4-1.7-7.6-1.7-12.1.9Z" className="fill-primary/15 stroke-primary" strokeWidth="1.45" strokeLinejoin="round" />
+      <path d="M24 17.2v15.2M15.8 20.5l5 1.4m-5 3.2 5 1.4m11.4-6-5 1.4m5 3.2-5 1.4" className="stroke-primary" strokeWidth="1.25" strokeLinecap="round" />
+      <path d="m24 8.3 1.25 2.35 2.35 1.25-2.35 1.25L24 15.5l-1.25-2.35-2.35-1.25 2.35-1.25L24 8.3Z" className="fill-[oklch(0.68_0.105_76)]" />
     </svg>
   );
 }
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark className="size-9" />
+    <span className={cn("inline-flex items-center gap-2", className)}>
+      <LogoMark className="size-8" />
       <span className="flex flex-col leading-none">
-        <span className="font-display text-[1.45rem] font-semibold tracking-[-0.045em] text-foreground">Estante</span>
-        <span className="mt-1 text-[8px] font-semibold tracking-[0.23em] text-muted-foreground uppercase">biblioteca viva</span>
+        <span className="font-display text-[1.32rem] font-semibold tracking-[-0.055em] text-foreground">Estante</span>
+        <span className="mt-1 text-[8px] font-medium tracking-[0.19em] text-muted-foreground uppercase">compartilhada</span>
       </span>
     </span>
   );
