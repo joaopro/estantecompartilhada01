@@ -248,7 +248,7 @@ function GroupPage() {
   }
 
   async function shareInvite() {
-    const inviteUrl = new URL("/grupos", window.location.origin);
+    const inviteUrl = new URL("/grupos/", window.location.origin);
     inviteUrl.searchParams.set("convite", group.invite_code);
     try {
       if (navigator.share) await navigator.share({ title: "Convite para " + group.name, text: 'Entre no grupo "' + group.name + '" da Estante Compartilhada.', url: inviteUrl.toString() });
