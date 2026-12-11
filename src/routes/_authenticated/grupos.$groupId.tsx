@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Copy, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { groupQuery, loansQuery, type Book } from "@/lib/queries";
@@ -210,6 +212,7 @@ function GroupPage() {
                   </Button>
                 )}
               </div>
+              <ReviewPanel book={book} groupId={groupId} userId={user.id} />
             </li>
           ))}
         </ul>
@@ -222,6 +225,147 @@ function GroupPage() {
           userId={user.id}
           onClose={() => setRequesting(null)}
         />
+      )}
+    </div>
+  );
+}
+
+
+function ReviewPanel({ book, groupId, userId }: { book: Book; groupId: string; userId: string }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [rating, setRating] = useState("5");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+
+  const reviewsQuery = useQuery({
+    queryKey: ["book-reviews", groupId, book.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("book_reviews")
+        .select("id, reviewer_id, rating, title, body, created_at")
+        .eq("group_id", groupId)
+        .eq("book_id", book.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const ownReview = reviewsQuery.data?.find((review) => review.reviewer_id === userId);
+
+  const saveReview = useMutation({
+    mutationFn: async () => {
+      const cleanTitle = title.trim();
+      const cleanBody = body.trim();
+      if (!cleanTitle || !cleanBody) throw new Error("Preencha o título e o comentário.");
+      const values = {
+        rating: Number(rating),
+        title: cleanTitle,
+        body: cleanBody,
+      };
+      const result = ownReview
+        ? await supabase.from("book_reviews").update(values).eq("id", ownReview.id)
+        : await supabase.from("book_reviews").insert({
+            ...values,
+            book_id: book.id,
+            group_id: groupId,
+            reviewer_id: userId,
+          });
+      if (result.error) throw result.error;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["book-reviews", groupId, book.id] });
+      setOpen(false);
+      toast.success("Resenha salva.");
+    },
+    onError: (error) => toast.error(friendlyError(error)),
+  });
+
+  const deleteReview = useMutation({
+    mutationFn: async () => {
+      if (!ownReview) return;
+      const { error } = await supabase.from("book_reviews").delete().eq("id", ownReview.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["book-reviews", groupId, book.id] });
+      setTitle("");
+      setBody("");
+      setRating("5");
+      toast.success("Resenha removida.");
+    },
+    onError: (error) => toast.error(friendlyError(error)),
+  });
+
+  function startEditing() {
+    setTitle(ownReview?.title ?? "");
+    setBody(ownReview?.body ?? "");
+    setRating(String(ownReview?.rating ?? 5));
+    setOpen(true);
+  }
+
+  return (
+    <div className="mt-3 rounded-lg border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium">Resenhas ({reviewsQuery.data?.length ?? 0})</p>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" variant="outline" onClick={startEditing}>
+              {ownReview ? "Editar resenha" : "Avaliar"}
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{ownReview ? "Editar sua resenha" : "Avaliar livro"}</DialogTitle>
+              <DialogDescription>{book.title}</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={(event) => { event.preventDefault(); saveReview.mutate(); }} className="space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor={`review-rating-${book.id}`}>Nota</Label>
+                <select id={`review-rating-${book.id}`} value={rating} onChange={(event) => setRating(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  <option value="5">5 — Excelente</option>
+                  <option value="4">4 — Muito bom</option>
+                  <option value="3">3 — Bom</option>
+                  <option value="2">2 — Regular</option>
+                  <option value="1">1 — Não gostei</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`review-title-${book.id}`}>Título</Label>
+                <Input id={`review-title-${book.id}`} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`review-body-${book.id}`}>Sua resenha</Label>
+                <Textarea id={`review-body-${book.id}`} value={body} onChange={(event) => setBody(event.target.value)} maxLength={3000} rows={5} required />
+              </div>
+              <DialogFooter>
+                <Button type="submit" disabled={saveReview.isPending}>Salvar resenha</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+      {reviewsQuery.isLoading ? (
+        <p className="mt-2 text-xs text-muted-foreground">Carregando resenhas…</p>
+      ) : reviewsQuery.error ? (
+        <p className="mt-2 text-xs text-destructive">Não foi possível carregar as resenhas.</p>
+      ) : reviewsQuery.data?.length ? (
+        <ul className="mt-2 space-y-3">
+          {reviewsQuery.data.map((review) => (
+            <li key={review.id} className="border-t pt-2">
+              <p className="text-xs font-medium">{ "★".repeat(review.rating) }{"☆".repeat(5 - review.rating)} · {review.title}</p>
+              <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{review.body}</p>
+              {review.reviewer_id === userId && (
+                <Button variant="ghost" size="sm" className="mt-1 h-7 px-2 text-xs" onClick={() => deleteReview.mutate()} disabled={deleteReview.isPending}>
+                  Excluir minha resenha
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">Ainda não há resenhas. Seja o primeiro a avaliar.</p>
       )}
     </div>
   );
