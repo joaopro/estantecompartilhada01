@@ -79,9 +79,9 @@
   --color-spine-4: var(--spine-4);
   --color-spine-5: var(--spine-5);
   --shadow-book: var(--shadow-book);
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", ui-serif, Georgia, serif;
-  --font-google: "Google Sans", "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IM Fell English", Georgia, serif;
+  --font-display: "UnifrakturMaguntia", "IM Fell English", Georgia, serif;
+  --font-google: "IM Fell English", Georgia, serif;
 }
 
 :root {
@@ -282,3 +282,33 @@ button, a {
   box-shadow: inset 0 0 0 1px oklch(0.78 0.11 78 / 55%), 0 2px 8px oklch(0.25 0.04 52 / 18%);
 }
 .manuscript-header button { color: oklch(0.32 0.05 52); }
+
+
+/* Tipografia de códice: títulos góticos e texto serifado humanista. */
+.font-manuscript {
+  font-family: "UnifrakturMaguntia", "IM Fell English", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: .015em;
+}
+body {
+  font-family: "IM Fell English", Georgia, serif;
+  font-size: 1.025rem;
+  letter-spacing: .005em;
+}
+h1, h2, h3, .font-display {
+  font-family: "UnifrakturMaguntia", "IM Fell English", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: .015em;
+}
+.manuscript-header {
+  background:
+    radial-gradient(ellipse at 12% 50%, oklch(0.92 0.055 78 / 82%), transparent 34%),
+    radial-gradient(ellipse at 88% 45%, oklch(0.91 0.06 76 / 72%), transparent 32%),
+    repeating-linear-gradient(0deg, oklch(0.55 0.05 68 / 3%) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, #e9d9b6, #f6edda 48%, #e9d9b6);
+}
+.manuscript-header nav a,
+.manuscript-header button {
+  font-family: "IM Fell English", Georgia, serif;
+  font-size: 1.02rem;
+}
