@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Copy, Share2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { BookCover } from "@/components/book-cover";
@@ -9,6 +9,9 @@ import { LoanRequestDialog } from "@/components/loan-request-dialog";
 import { RouteError, RouteNotFound } from "@/components/route-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { groupQuery, loansQuery, type Book } from "@/lib/queries";
@@ -35,6 +38,8 @@ function GroupPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [requesting, setRequesting] = useState<Book | null>(null);
+  const [bookSearch, setBookSearch] = useState("");
+  const [availableOnly, setAvailableOnly] = useState(false);
 
   const { group, members, books } = data;
   const nameOf = (id: string) => members.find((m) => m.userId === id)?.name ?? "Alguém do grupo";
@@ -42,6 +47,18 @@ function GroupPage() {
     loans.filter((l) => l.borrower_id === user.id && l.status === "pending").map((l) => l.book_id),
   );
   const othersBooks = books.filter((b) => b.owner_id !== user.id);
+  const filteredBooks = useMemo(() => {
+    const term = bookSearch.trim().toLocaleLowerCase("pt-BR");
+    return othersBooks.filter((book) => {
+      const matchesSearch =
+        !term ||
+        book.title.toLocaleLowerCase("pt-BR").includes(term) ||
+        book.authors.toLocaleLowerCase("pt-BR").includes(term) ||
+        nameOf(book.owner_id).toLocaleLowerCase("pt-BR").includes(term);
+      const matchesAvailability = !availableOnly || (book.lendable && !book.is_lent);
+      return matchesSearch && matchesAvailability;
+    });
+  }, [othersBooks, bookSearch, availableOnly, members]);
 
   const leave = useMutation({
     mutationFn: async () => {
@@ -141,13 +158,30 @@ function GroupPage() {
       </div>
 
       <h2 className="mt-10 text-2xl font-semibold">Livros do grupo</h2>
+      {othersBooks.length > 0 && (
+        <div className="mt-4 flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
+          <Input
+            value={bookSearch}
+            onChange={(e) => setBookSearch(e.target.value)}
+            placeholder="Buscar por título, autor ou pessoa..."
+            aria-label="Buscar livros do grupo"
+            className="sm:max-w-md"
+          />
+          <div className="flex items-center gap-2">
+            <Switch id="available-only" checked={availableOnly} onCheckedChange={setAvailableOnly} />
+            <Label htmlFor="available-only" className="text-sm font-normal">Só disponíveis para empréstimo</Label>
+          </div>
+        </div>
+      )}
       {othersBooks.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           Ainda não há livros de outras pessoas aqui. Convide alguém com o código acima.
         </p>
+      ) : filteredBooks.length === 0 ? (
+        <p className="mt-6 text-sm text-muted-foreground">Nenhum livro corresponde à busca. Tente outro termo ou desative o filtro de disponibilidade.</p>
       ) : (
         <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-          {othersBooks.map((book) => (
+          {filteredBooks.map((book) => (
             <li key={book.id} className="flex flex-col">
               <BookCover title={book.title} coverUrl={book.cover_url} />
               <h3 className="mt-3 line-clamp-2 font-sans text-sm leading-snug font-semibold">
