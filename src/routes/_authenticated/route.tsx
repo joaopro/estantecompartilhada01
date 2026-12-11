@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { BookOpen, ClipboardList, LogOut, UserRound, Users, ShieldCheck } from "lucide-react";
@@ -33,6 +34,11 @@ function AppShell() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: profile } = useQuery(profileQuery(user.id));
+  useEffect(() => {
+    void supabase.rpc("generate_loan_due_reminders").then(({ error }) => {
+      if (!error) void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+    });
+  }, [queryClient, user.id]);
   const { data: isPlatformAdmin } = useQuery({
     queryKey: ["platform-admin-role", user.id],
     queryFn: async () => {
