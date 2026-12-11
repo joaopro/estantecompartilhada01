@@ -286,7 +286,6 @@ export type Database = {
         }
         Relationships: []
       }
-    }
       notifications: {
         Row: { id: string; user_id: string; actor_id: string | null; type: string; loan_id: string | null; message: string; read_at: string | null; created_at: string }
         Insert: { id?: string; user_id: string; actor_id?: string | null; type: string; loan_id?: string | null; message: string; read_at?: string | null; created_at?: string }
@@ -299,6 +298,7 @@ export type Database = {
         Update: { user_id?: string; created_at?: string }
         Relationships: []
       }
+    }
     Views: {
       [_ in never]: never
     }
