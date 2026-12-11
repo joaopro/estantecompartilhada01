@@ -303,6 +303,12 @@ export type Database = {
         Update: { id?: string; user_id?: string; actor_id?: string | null; type?: string; loan_id?: string | null; message?: string; read_at?: string | null; created_at?: string }
         Relationships: []
       }
+      loan_extension_requests: {
+        Row: { id: string; loan_id: string; borrower_id: string; owner_id: string; requested_days: number; message: string; status: string; created_at: string; decided_at: string | null }
+        Insert: { id?: string; loan_id: string; borrower_id: string; owner_id: string; requested_days: number; message?: string; status?: string; created_at?: string; decided_at?: string | null }
+        Update: { id?: string; loan_id?: string; borrower_id?: string; owner_id?: string; requested_days?: number; message?: string; status?: string; created_at?: string; decided_at?: string | null }
+        Relationships: []
+      }
       platform_admins: {
         Row: { user_id: string; created_at: string }
         Insert: { user_id: string; created_at?: string }
@@ -318,6 +324,8 @@ export type Database = {
       platform_admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_admin_action: { Args: { p_action: string; p_id: string; p_payload?: Json }; Returns: Json }
+      request_loan_extension: { Args: { p_loan_id: string; p_days: number; p_message?: string }; Returns: string }
+      decide_loan_extension: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined }
       can_manage_group: { Args: { p_group_id: string }; Returns: boolean }
       set_group_avatar: { Args: { p_group_id: string; p_avatar_url: string }; Returns: undefined }
       set_group_member_role: { Args: { p_group_id: string; p_user_id: string; p_role: string }; Returns: undefined }
