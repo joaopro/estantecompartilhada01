@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -47,7 +46,6 @@ const TITLES: Record<Mode, string> = {
 };
 
 export function AuthForm({ className, returnTo = "/estante" }: { className?: string; returnTo?: string }) {
-  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
