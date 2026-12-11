@@ -81,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/estante': typeof AuthenticatedEstanteRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
+  '/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos/': typeof AuthenticatedGruposIndexRoute
 }
@@ -91,6 +92,7 @@ export interface FileRoutesByTo {
   '/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/estante': typeof AuthenticatedEstanteRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos': typeof AuthenticatedGruposIndexRoute
 }
@@ -103,6 +105,7 @@ export interface FileRoutesById {
   '/_authenticated/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/_authenticated/estante': typeof AuthenticatedEstanteRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
   '/_authenticated/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
 }
@@ -115,6 +118,7 @@ export interface FileRouteTypes {
     | '/emprestimos'
     | '/estante'
     | '/perfil'
+    | '/perfil/estatisticas'
     | '/grupos/$groupId'
     | '/grupos/'
   fileRoutesByTo: FileRoutesByTo
@@ -136,6 +140,7 @@ export interface FileRouteTypes {
     | '/_authenticated/emprestimos'
     | '/_authenticated/estante'
     | '/_authenticated/perfil'
+    | '/_authenticated/perfil/estatisticas'
     | '/_authenticated/grupos/$groupId'
     | '/_authenticated/grupos/'
   fileRoutesById: FileRoutesById
@@ -184,25 +189,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmprestimosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/formacao': {
-      id: '/_authenticated/formacao'
-      path: '/formacao'
-      fullPath: '/formacao'
-      preLoaderRoute: typeof AuthenticatedFormacaoRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/estante': {
       id: '/_authenticated/estante'
       path: '/estante'
       fullPath: '/estante'
       preLoaderRoute: typeof AuthenticatedEstanteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/formacao/$itemKey': {
-      id: '/_authenticated/formacao/$itemKey'
-      path: '/formacao/$itemKey'
-      fullPath: '/formacao/$itemKey'
-      preLoaderRoute: typeof AuthenticatedFormacaoItemKeyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/perfil':
