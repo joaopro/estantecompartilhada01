@@ -1,9 +1,9 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, ClipboardList, Users, ChartNoAxesCombined, LibraryBig, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
+import { myBooksQuery, loansQuery } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/perfil/estatisticas")({
@@ -11,41 +11,26 @@ export const Route = createFileRoute("/_authenticated/perfil/estatisticas")({
   component: ProfileStatisticsPage,
 });
 
-type BookRow = { id: string; title: string; category: string | null; created_at: string };
-type LoanRow = { id: string; status: string; owner_id: string; borrower_id: string; requested_at: string };
-
 function ProfileStatisticsPage() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["profile-statistics-dashboard"],
+  const { user } = Route.useRouteContext();
+  const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
+  const { data: allLoans } = useSuspenseQuery(loansQuery());
+  const loans = allLoans.filter((loan) => loan.owner_id === user.id || loan.borrower_id === user.id);
+  const { data: groups } = useSuspenseQuery({
+    queryKey: ["profile-statistics-groups", user.id],
     queryFn: async () => {
-      const { data: auth, error: authError } = await supabase.auth.getUser();
-      if (authError) throw authError;
-      if (!auth.user) throw new Error("Sessão não encontrada.");
-      const userId = auth.user.id;
-      const [books, loans, groups] = await Promise.all([
-        supabase.from("books").select("id,title,category,created_at").eq("owner_id", userId),
-        supabase.from("loans").select("id,status,owner_id,borrower_id,requested_at").or(`owner_id.eq.${userId},borrower_id.eq.${userId}`),
-        supabase.from("group_members").select("group_id").eq("user_id", userId),
-      ]);
-      for (const result of [books, loans, groups]) {
-        if (result.error) throw result.error;
-      }
-      return {
-        books: (books.data ?? []) as BookRow[],
-        loans: (loans.data ?? []) as LoanRow[],
-        groups: groups.data ?? [],
-        userId,
-      };
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data, error } = await supabase.from("group_members").select("group_id").eq("user_id", user.id);
+      if (error) throw error;
+      return data ?? [];
     },
-    staleTime: 60_000,
   });
 
   const stats = useMemo(() => {
-    if (!data) return null;
     const countStatus = (...statuses: string[]) =>
-      data.loans.filter((loan) => statuses.includes(loan.status.toLowerCase())).length;
+      loans.filter((loan) => statuses.includes(loan.status.toLowerCase())).length;
     const categoriesMap = new Map<string, number>();
-    data.books.forEach((book) => {
+    books.forEach((book) => {
       const name = book.category?.trim() || "Sem categoria";
       categoriesMap.set(name, (categoriesMap.get(name) ?? 0) + 1);
     });
@@ -70,25 +55,25 @@ function ProfileStatisticsPage() {
       const month = monthMap.get(monthKey(book.created_at));
       if (month) month.books += 1;
     });
-    data.loans.forEach((loan) => {
+    loans.forEach((loan) => {
       const month = monthMap.get(monthKey(loan.requested_at));
       if (month) month.loans += 1;
     });
 
     return {
-      books: data.books.length,
-      loans: data.loans.length,
-      groups: new Set(data.groups.map((item) => item.group_id)).size,
+      books: books.length,
+      loans: loans.length,
+      groups: new Set(groups.map((item) => item.group_id)).size,
       pending: countStatus("pending"),
       active: countStatus("approved", "accepted", "active"),
       returned: countStatus("returned", "completed"),
       rejected: countStatus("rejected", "declined", "cancelled"),
-      sent: data.loans.filter((loan) => loan.borrower_id === data.userId).length,
-      received: data.loans.filter((loan) => loan.owner_id === data.userId).length,
+      sent: loans.filter((loan) => loan.borrower_id === user.id).length,
+      received: loans.filter((loan) => loan.owner_id === user.id).length,
       categories,
       months,
     };
-  }, [data]);
+  }, [books, loans, groups, user.id]);
 
   const maxMonthly = Math.max(1, ...(stats?.months ?? []).flatMap((month) => [month.books, month.loans]));
   const maxCategory = Math.max(1, ...(stats?.categories ?? []).map(([, count]) => count));
@@ -110,13 +95,6 @@ function ProfileStatisticsPage() {
         </span>
       </div>
 
-      <nav aria-label="Seções do perfil" className="grid grid-cols-2 gap-2 rounded-xl border border-border/80 bg-muted/40 p-1.5">
-        <Link to="/perfil" className="flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground">Meu perfil</Link>
-        <div aria-current="page" className="flex items-center justify-center gap-2 rounded-lg bg-card px-3 py-2.5 text-sm font-semibold text-foreground shadow-sm">
-          <ChartNoAxesCombined className="size-4" /> Estatísticas
-        </div>
-      </nav>
-
       <header className="border-b border-border/70 pb-6">
         <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-primary">Seu percurso na Estante</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Minhas estatísticas</h1>
@@ -125,10 +103,7 @@ function ProfileStatisticsPage() {
         </p>
       </header>
 
-      {isLoading && <div className="rounded-2xl border border-border/70 bg-card px-6 py-12 text-center text-sm text-muted-foreground">Carregando seu painel de estatísticas…</div>}
-      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Não foi possível carregar as estatísticas: {error.message}</div>}
-
-      {stats && <>
+      {<>
         <section className="grid gap-4 sm:grid-cols-3">
           {cards.map(({ label, value, detail, icon: Icon }) => (
             <Card key={label} className="overflow-hidden border-border/80 shadow-sm">
