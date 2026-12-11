@@ -26,8 +26,8 @@ drop policy if exists "Group members read formation materials" on public.group_f
 create policy "Group members read formation materials"
   on public.group_formation_materials for select to authenticated
   using (
-    exists (select 1 from public.groups g where g.id = group_id and g.created_by = (select auth.uid()))
-    or exists (select 1 from public.group_members gm where gm.group_id = group_id and gm.user_id = (select auth.uid()))
+    exists (select 1 from public.groups g where g.id = group_formation_materials.group_id and g.created_by = (select auth.uid()))
+    or exists (select 1 from public.group_members gm where gm.group_id = group_formation_materials.group_id and gm.user_id = (select auth.uid()))
   );
 drop policy if exists "Group managers add formation materials" on public.group_formation_materials;
 create policy "Group managers add formation materials"
