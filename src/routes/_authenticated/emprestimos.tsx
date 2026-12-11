@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -44,8 +44,18 @@ function LoansPage() {
 }
 
 function LoanList({loans,role,empty}:{loans:LoanView[];role:LoanRole;empty:string}) {
+  const [filter, setFilter] = useState("active");
+  const filtered = useMemo(() => loans.filter((loan) => {
+    if (filter === "active") return loan.status === "pending" || loan.status === "approved";
+    if (filter === "overdue") return loan.status === "approved" && Boolean(loan.due_date) && new Date(`${loan.due_date}T23:59:59`) < new Date();
+    if (filter === "all") return true;
+    return loan.status === filter;
+  }).sort((a, b) => new Date(b.requested_at).getTime() - new Date(a.requested_at).getTime()), [loans, filter]);
   if (!loans.length) return <p className="mt-6 text-sm text-muted-foreground">{empty}</p>;
-  return <ul className="mt-4 space-y-3">{loans.map(loan=><LoanCard key={loan.id} loan={loan} role={role}/>)}</ul>;
+  return <div className="mt-4">
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">{filtered.length} registro(s)</p><select aria-label="Filtrar empréstimos" value={filter} onChange={(event) => setFilter(event.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="active">Em andamento</option><option value="overdue">Atrasados</option><option value="pending">Aguardando resposta</option><option value="approved">Emprestados</option><option value="returned">Devolvidos</option><option value="rejected">Recusados</option><option value="cancelled">Cancelados</option><option value="all">Todos</option></select></div>
+    {filtered.length ? <ul className="mt-3 space-y-3">{filtered.map(loan=><LoanCard key={loan.id} loan={loan} role={role}/>)}</ul> : <p className="mt-6 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nenhum empréstimo nesta situação.</p>}
+  </div>;
 }
 
 type Extension = {id:string;loan_id:string;borrower_id:string;owner_id:string;requested_days:number;message:string;status:string;created_at:string};
