@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, Plus, Search } from "lucide-react";
+import { Camera, HelpCircle, Plus, Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -16,13 +16,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
-import { lookupIsbn, type BookDraft } from "@/lib/book-lookup";
+import { findBookCover, lookupIsbn, type BookDraft } from "@/lib/book-lookup";
 import { friendlyError } from "@/lib/errors";
 import { isValidIsbn, normalizeIsbn } from "@/lib/isbn";
 
-const EMPTY: BookDraft = {
+function HelpHint({ children }: { children: string }) {\n  return (\n    <Tooltip>\n      <TooltipTrigger asChild>\n        <button type="button" aria-label="Onde encontrar esta informação?" className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">\n          <HelpCircle className="size-4" />\n        </button>\n      </TooltipTrigger>\n      <TooltipContent side="top" className="max-w-56 leading-relaxed">{children}</TooltipContent>\n    </Tooltip>\n  );\n}\n\nconst EMPTY: BookDraft = {
   isbn: "",
   title: "",
   authors: "",
@@ -42,7 +43,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
   const [hint, setHint] = useState<string | null>(null);
   const [lendable, setLendable] = useState(true);
   const [category, setCategory] = useState("");
-  const [readingDuration, setReadingDuration] = useState("");
+  const [readingDuration, setReadingDuration] = useState("");\n  const [searchingCover, setSearchingCover] = useState(false);
 
   function reset() {
     setCode("");
@@ -108,6 +109,19 @@ export function AddBookDialog({ userId }: { userId: string }) {
     void search(code);
   }
 
+  async function searchCover() {
+    if (!draft) return;
+    setSearchingCover(true);
+    const cover = await findBookCover(draft);
+    setSearchingCover(false);
+    if (cover) {
+      set("cover_url", cover);
+      toast.success("Encontramos uma capa para este livro.");
+    } else {
+      toast.error("Não encontramos uma capa nos catálogos. Você pode tentar novamente mais tarde.");
+    }
+  }
+
   function handleSave(e: FormEvent) {
     e.preventDefault();
     if (draft) save.mutate(draft);
@@ -129,7 +143,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
           <Plus /> Adicionar livro
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">\n        <TooltipProvider>
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Adicionar livro</DialogTitle>
           <DialogDescription>
@@ -150,7 +164,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
             </Button>
 
             <form onSubmit={handleSearch} className="space-y-1.5">
-              <Label htmlFor="isbn-input">Código de barras (ISBN)</Label>
+              <div className="flex items-center gap-1.5"><Label htmlFor="isbn-input">Código de barras (ISBN)</Label><HelpHint>O ISBN fica na contracapa, geralmente logo abaixo das barras. Se não houver código, use “Meu livro não tem código de barras”.</HelpHint></div>
               <div className="flex gap-2">
                 <Input
                   id="isbn-input"
@@ -187,10 +201,10 @@ export function AddBookDialog({ userId }: { userId: string }) {
               </p>
             )}
             <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
-              <BookCover title={draft.title || "Sem título"} coverUrl={draft.cover_url} />
+              <div className="space-y-2"><BookCover title={draft.title || "Sem título"} coverUrl={draft.cover_url} /><Button type="button" size="sm" variant="outline" className="w-full px-1 text-xs" onClick={() => void searchCover()} disabled={searchingCover}><Search className="size-3" />{searchingCover ? "Procurando…" : draft.cover_url ? "Buscar outra capa" : "Buscar capa na internet"}</Button></div>
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="book-title">Título</Label>
+                  <div className="flex items-center gap-1.5"><Label htmlFor="book-title">Título</Label><HelpHint>O título aparece na capa ou na folha de rosto, nas primeiras páginas.</HelpHint></div>
                   <Input
                     id="book-title"
                     value={draft.title}
@@ -200,7 +214,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="book-authors">Autores</Label>
+                  <div className="flex items-center gap-1.5"><Label htmlFor="book-authors">Autores</Label><HelpHint>Confira a capa ou a folha de rosto. Se houver mais de um autor, separe os nomes por vírgula.</HelpHint></div>
                   <Input
                     id="book-authors"
                     value={draft.authors}
@@ -211,7 +225,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="book-publisher">Editora</Label>
+                <div className="flex items-center gap-1.5"><Label htmlFor="book-publisher">Editora</Label><HelpHint>O nome da editora costuma aparecer na parte inferior da folha de rosto ou na página de direitos autorais, logo no início do livro.</HelpHint></div>
                 <Input
                   id="book-publisher"
                   value={draft.publisher}
@@ -219,7 +233,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="book-year">Ano</Label>
+                <div className="flex items-center gap-1.5"><Label htmlFor="book-year">Ano</Label><HelpHint>Procure na página de direitos autorais, geralmente no verso da folha de rosto. Use o ano desta edição, não necessariamente o ano da primeira publicação.</HelpHint></div>
                 <Input
                   id="book-year"
                   inputMode="numeric"
@@ -230,7 +244,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="book-category">Categoria</Label>
+              <div className="flex items-center gap-1.5"><Label htmlFor="book-category">Categoria</Label><HelpHint>Escolha pelo assunto principal do livro. Se estiver em dúvida, pode deixar “Sem categoria” e preencher depois.</HelpHint></div>
               <select id="book-category" value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
                 <option value="">Sem categoria</option>
                 {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Poesia", "Autoajuda", "Infantil", "Didático", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
@@ -289,7 +303,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
             </div>
           </form>
         )}
-      </DialogContent>
+        </TooltipProvider>\n      </DialogContent>
     </Dialog>
   );
 }
