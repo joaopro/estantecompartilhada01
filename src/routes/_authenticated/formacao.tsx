@@ -68,6 +68,7 @@ function FormationPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [selectedPath, setSelectedPath] = useState<(typeof PATHS)[number] | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newAuthors, setNewAuthors] = useState("");
@@ -146,64 +147,66 @@ function FormationPage() {
 
   return (
     <div className="space-y-9">
-      <section className="formation-hero relative overflow-hidden rounded-2xl border border-[#9b8150]/35 px-6 py-8 sm:px-9 sm:py-10">
-        <div className="relative z-10 max-w-3xl">
-          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#d5bd83]">Biblioteca de formação</p>
-          <h1 className="mt-3 max-w-2xl font-display text-3xl leading-tight text-[#f6edda] sm:text-4xl">Não basta reunir livros. É preciso cultivar o entendimento.</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[#e3d8c3]/85">Um lugar para ordenar suas leituras, percorrer as grandes áreas do conhecimento e conservar aquilo que merece ser lembrado.</p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <span className="formation-stat"><BookOpen className="size-3.5" /> {books.length} na estante</span>
-            <span className="formation-stat"><Feather className="size-3.5" /> {counts.reading} em leitura</span>
-            <span className="formation-stat"><Check className="size-3.5" /> {counts.completed} concluídos</span>
+      <section className="rounded-2xl border bg-card p-5 sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Biblioteca de formação</p>
+            <h1 className="mt-1 font-display text-3xl">Seu caminho de leitura</h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">Organize o que está lendo, escolha sua próxima obra e reúna conhecimento com propósito.</p>
           </div>
+          <Button onClick={() => setAddOpen(true)}><Plus className="size-4" /> Adicionar obra</Button>
         </div>
-        <div className="pointer-events-none absolute -right-8 -bottom-20 hidden opacity-15 sm:block"><LibraryBig className="size-80 text-[#e4c98b]" strokeWidth={0.6} /></div>
-      </section>
-
-      <section>
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Percursos de leitura</p><h2 className="mt-1 text-2xl">Biblioteca de formação</h2></div>
-          <span className="hidden text-xs text-muted-foreground sm:block">Escolha uma área para encontrar obras do seu acervo.</span>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {PATHS.map((path, index) => (
-            <button key={path.title} type="button" onClick={() => setSelectedPath(path)}
-              className={`group rounded-xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-book ${categoryFilter === path.category ? "border-primary ring-1 ring-primary/25" : "border-border/80"}`}>
-              <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[0.18em] text-ember">{String(index + 1).padStart(2, "0")} · {path.eyebrow}</span><ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1" /></div>
-              <h3 className="mt-3 text-lg font-semibold">{path.title}</h3>
-              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{path.description}</p>
-              <p className="mt-3 border-t border-border/70 pt-2.5 text-[11px] leading-4 text-muted-foreground/90"><span className="font-semibold text-foreground/80">Critério de leitura:</span> {path.note}</p>
+        <div className="mt-5 grid grid-cols-3 gap-2">
+          {([
+            { key: "reading", label: "Em leitura", value: counts.reading, color: "text-primary" },
+            { key: "completed", label: "Concluídos", value: counts.completed, color: "text-[#A63D32]" },
+            { key: "wishlist", label: "Quero ler", value: counts.wishlist, color: "text-[#A17A32]" },
+          ] as const).map((item) => (
+            <button key={item.key} type="button" onClick={() => { setStatusFilter(item.key); setLibraryOpen(true); }}
+              className="rounded-xl border bg-background/70 p-3 text-left transition-colors hover:border-primary/50 hover:bg-accent/40">
+              <p className={`text-2xl font-semibold tabular-nums ${item.color}`}>{item.value}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{item.label}</p>
             </button>
           ))}
         </div>
       </section>
 
-      <section id="meu-percurso" className="scroll-mt-24">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Organização pessoal</p><h2 className="mt-1 text-2xl">Meu percurso de leitura</h2><p className="mt-1 text-sm text-muted-foreground">Ter um livro não significa tê-lo lido. Acompanhe cada obra pelo seu estado real.</p></div>
-          <Button onClick={() => setAddOpen(true)}><Plus className="size-4" /> Adicionar à lista</Button>
+      <section className="space-y-3">
+        <div>
+          <h2 className="font-display text-xl">Explore por assunto</h2>
+          <p className="text-sm text-muted-foreground">Escolha uma área para abrir seu acervo temático.</p>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-2">
-          {(["reading", "completed", "wishlist"] as const).map((s) => <button key={s} type="button" onClick={() => setStatusFilter(statusFilter === s ? "all" : s)} className={`rounded-lg border p-3 text-left transition-colors ${statusFilter === s ? "border-primary bg-primary/8" : "bg-card"}`}><p className="font-display text-2xl">{counts[s]}</p><p className="text-[11px] text-muted-foreground">{STATUS_LABEL[s]}</p></button>)}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {PATHS.map((path) => {
+            const total = visible.filter((item) => item.category === path.category).length;
+            return <button key={path.title} type="button" onClick={() => setSelectedPath(path)}
+              className="flex items-center gap-3 rounded-xl border bg-card p-3.5 text-left transition-colors hover:border-primary/50 hover:bg-accent/30">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><BookOpen className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{path.title}</span><span className="mt-0.5 block text-xs text-muted-foreground">{total} {total === 1 ? "obra" : "obras"}</span></span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            </button>;
+          })}
         </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_190px]">
-          <div className="relative"><Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar título, autor, etiqueta ou coleção..." className="pl-9" /></div>
-          <select aria-label="Filtrar por estado" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Todos os estados</option>{Object.entries(STATUS_LABEL).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <select aria-label="Filtrar por área" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Todas as áreas</option>{PATHS.map((p) => <option key={p.category} value={p.category}>{p.title}</option>)}</select>
-        </div>
+      </section>
 
-        {isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Abrindo seu caderno de leitura…</p> : visible.length === 0 ? (
-          <div className="mt-5 rounded-xl border border-dashed bg-card/70 px-5 py-10 text-center"><Bookmark className="mx-auto size-7 text-muted-foreground/60" /><h3 className="mt-3 font-display text-xl">Nenhuma obra nesta seleção</h3><p className="mt-1 text-sm text-muted-foreground">Adicione uma obra à lista ou altere os filtros.</p></div>
-        ) : (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {visible.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}
+      <section className="flex flex-col gap-3 rounded-xl border bg-card/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 className="font-display text-lg">Meu acervo de formação</h2><p className="text-sm text-muted-foreground">Consulte e atualize o estado de todas as suas leituras.</p></div>
+        <Button variant="outline" onClick={() => { setStatusFilter("all"); setCategoryFilter("all"); setLibraryOpen(true); }}>Abrir meu percurso <ChevronRight className="size-4" /></Button>
+      </section>
+
+      <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+          <DialogHeader><DialogTitle className="font-display text-2xl">Meu percurso de leitura</DialogTitle><DialogDescription>Pesquise, filtre e atualize as obras do seu acervo.</DialogDescription></DialogHeader>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_190px]">
+            <div className="relative"><Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar título, autor, etiqueta ou coleção..." className="pl-9" /></div>
+            <select aria-label="Filtrar por estado" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Todos os estados</option>{Object.entries(STATUS_LABEL).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <select aria-label="Filtrar por área" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Todas as áreas</option>{PATHS.map((p) => <option key={p.category} value={p.category}>{p.title}</option>)}</select>
           </div>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-border/80 bg-card/70 p-5 sm:p-6">
-        <div className="flex items-start gap-3"><div className="rounded-lg bg-primary/10 p-2 text-primary"><Sparkles className="size-5" /></div><div><h2 className="font-display text-xl">Uma regra para o estudo</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">Separe sempre a fonte da interpretação: um documento do Magistério não é a mesma coisa que um comentário teológico; uma obra de um santo não é automaticamente um documento oficial; e uma opinião particular deve ser reconhecida como tal. Essa distinção torna a leitura mais honesta e intelectualmente rigorosa.</p></div></div>
-      </section>
+          {isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Abrindo seu caderno de leitura…</p> : visible.length === 0 ? (
+            <div className="rounded-xl border border-dashed bg-card/70 px-5 py-10 text-center"><Bookmark className="mx-auto size-7 text-muted-foreground/60" /><h3 className="mt-3 font-display text-xl">Nenhuma obra nesta seleção</h3><p className="mt-1 text-sm text-muted-foreground">Adicione uma obra à lista ou altere os filtros.</p></div>
+          ) : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{visible.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}</div>}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={Boolean(selectedPath)} onOpenChange={(open) => { if (!open) setSelectedPath(null); }}>
         <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-4xl">
