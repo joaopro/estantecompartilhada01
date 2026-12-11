@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Copy } from "lucide-react";
+import { ArrowLeft, Copy, Share2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -69,6 +69,28 @@ function GroupPage() {
     }
   }
 
+  async function shareInvite() {
+    const inviteUrl = new URL("/grupos", window.location.origin);
+    inviteUrl.searchParams.set("convite", group.invite_code);
+    const shareData = {
+      title: `Convite para ${group.name}`,
+      text: `Entre no grupo "${group.name}" da Estante Compartilhada.`,
+      url: inviteUrl.toString(),
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(inviteUrl.toString());
+        toast.success("Link de convite copiado.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      toast.error("Não consegui compartilhar o convite.");
+    }
+  }
+
   return (
     <div>
       <Link
@@ -94,6 +116,9 @@ function GroupPage() {
             </span>
             <Button variant="ghost" size="icon" aria-label="Copiar código de convite" onClick={() => void copyCode()}>
               <Copy />
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void shareInvite()}>
+              <Share2 /> Compartilhar link
             </Button>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
