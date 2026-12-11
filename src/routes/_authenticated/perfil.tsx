@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck, Phone, Pencil, ChartNoAxesCombined } from "lucide-react";
+import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck, Phone, Pencil } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
@@ -248,15 +248,6 @@ function ProfilePage() {
         <h1 className="mt-2 font-display text-4xl font-medium tracking-tight sm:text-5xl">Meu perfil</h1>
         <p className="mt-2 text-sm text-muted-foreground">Cuide da forma como os outros leitores encontram você.</p>
       </div>
-      <nav aria-label="Seções do perfil" className="mb-6 grid grid-cols-2 gap-2 rounded-xl border border-border/80 bg-muted/40 p-1.5">
-        <div aria-current="page" className="flex items-center justify-center gap-2 rounded-lg bg-card px-3 py-2.5 text-sm font-semibold text-foreground shadow-sm">
-          <UserRound className="size-4" /> Meu perfil
-        </div>
-        <Link to="/perfil/estatisticas" className="flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground">
-          <ChartNoAxesCombined className="size-4" /> Estatísticas
-        </Link>
-      </nav>
-
       <section className="rounded-2xl border border-border/80 bg-card p-6 shadow-[0_14px_34px_-22px_rgba(50,35,20,0.45)] sm:p-8">
         <div className="flex flex-col items-center gap-4 border-b border-border/70 pb-7 sm:flex-row sm:items-center">
           <div className="relative">
