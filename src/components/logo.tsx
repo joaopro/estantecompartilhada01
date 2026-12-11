@@ -17,8 +17,12 @@ export function Logo({ className }: { className?: string }) {
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark className="size-10 sm:size-11" />
       <span className="flex flex-col leading-[.9]">
-        <span className="font-display text-[1.55rem] tracking-wide text-[#243F76] sm:text-[1.8rem]">Estante</span>
-        <span className="mt-1.5 font-display text-[.9rem] tracking-[.12em] text-[#9C3F32] sm:text-[1rem]">Compartilhada</span>
+        <span className="font-display text-[1.5rem] font-semibold leading-none tracking-tight text-[#244783] sm:text-[1.7rem]">Estante</span>
+        <span className="mt-1 flex items-center gap-1.5 font-display text-[.76rem] font-medium leading-none tracking-[.16em] text-[#A63D32] sm:text-[.84rem]">
+          <span className="h-px w-3 bg-[#C49A45]" aria-hidden="true" />
+          Compartilhada
+          <span className="h-px w-3 bg-[#C49A45]" aria-hidden="true" />
+        </span>
       </span>
     </span>
   );
