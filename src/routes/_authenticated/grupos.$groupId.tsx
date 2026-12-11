@@ -251,10 +251,14 @@ function GroupPage() {
     const inviteUrl = new URL("/grupos/", window.location.origin);
     inviteUrl.searchParams.set("convite", group.invite_code);
     try {
-      if (navigator.share) await navigator.share({ title: "Convite para " + group.name, text: 'Entre no grupo "' + group.name + '" da Estante Compartilhada.', url: inviteUrl.toString() });
-      else {
-        await navigator.clipboard.writeText(inviteUrl.toString());
-        toast.success("Link de convite copiado.");
+      await navigator.clipboard.writeText(inviteUrl.toString());
+      toast.success("Link de convite copiado.");
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Convite para " + group.name, text: 'Entre no grupo "' + group.name + '" da Estante Compartilhada.', url: inviteUrl.toString() });
+        } catch (shareError) {
+          if (!(shareError instanceof Error && shareError.name === "AbortError")) toast.info("O link já foi copiado; você pode colá-lo onde quiser.");
+        }
       }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
