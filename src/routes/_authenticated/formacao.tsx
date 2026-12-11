@@ -154,7 +154,7 @@ function FormationPage() {
             <h1 className="mt-1 font-display text-3xl">Seu caminho de leitura</h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">Organize o que está lendo, escolha sua próxima obra e reúna conhecimento com propósito.</p>
           </div>
-          <Button onClick={() => setAddOpen(true)}><Plus className="size-4" /> Adicionar obra</Button>
+          <Button className="w-full sm:w-auto" onClick={() => setAddOpen(true)}><Plus className="size-4" /> Adicionar obra</Button>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2">
           {([
@@ -195,21 +195,21 @@ function FormationPage() {
       </section>
 
       <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] overflow-y-auto p-4 sm:w-full sm:max-w-5xl sm:p-6">
           <DialogHeader><DialogTitle className="font-display text-2xl">Meu percurso de leitura</DialogTitle><DialogDescription>Pesquise, filtre e atualize as obras do seu acervo.</DialogDescription></DialogHeader>
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_190px]">
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_180px_190px]">
             <div className="relative"><Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar título, autor, etiqueta ou coleção..." className="pl-9" /></div>
             <select aria-label="Filtrar por estado" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Todos os estados</option>{Object.entries(STATUS_LABEL).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
             <select aria-label="Filtrar por área" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Todas as áreas</option>{PATHS.map((p) => <option key={p.category} value={p.category}>{p.title}</option>)}</select>
           </div>
           {isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Abrindo seu caderno de leitura…</p> : visible.length === 0 ? (
             <div className="rounded-xl border border-dashed bg-card/70 px-5 py-10 text-center"><Bookmark className="mx-auto size-7 text-muted-foreground/60" /><h3 className="mt-3 font-display text-xl">Nenhuma obra nesta seleção</h3><p className="mt-1 text-sm text-muted-foreground">Adicione uma obra à lista ou altere os filtros.</p></div>
-          ) : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{visible.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}</div>}
+          ) : <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">{visible.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}</div>}
         </DialogContent>
       </Dialog>
 
       <Dialog open={Boolean(selectedPath)} onOpenChange={(open) => { if (!open) setSelectedPath(null); }}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] overflow-y-auto p-4 sm:w-full sm:max-w-4xl sm:p-6">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">{selectedPath?.title}</DialogTitle>
             <DialogDescription>{selectedPath?.description}</DialogDescription>
@@ -218,7 +218,7 @@ function FormationPage() {
             <p className="rounded-lg border bg-secondary/35 p-3 text-sm leading-relaxed"><strong>Critério de leitura:</strong> {selectedPath.note}</p>
             {(() => {
               const areaItems = visible.filter((item) => item.category === selectedPath.category);
-              return areaItems.length ? <div className="grid gap-3 sm:grid-cols-2">
+              return areaItems.length ? <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
                 {areaItems.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}
               </div> : <div className="rounded-xl border border-dashed p-8 text-center"><BookOpen className="mx-auto size-7 text-muted-foreground/60" /><p className="mt-2 font-medium">Ainda não há obras nesta área.</p><p className="mt-1 text-sm text-muted-foreground">Adicione um livro à sua estante ou à lista de leitura e classifique-o nesta área.</p></div>;
             })()}
@@ -228,7 +228,7 @@ function FormationPage() {
       </Dialog>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
+        <DialogContent className="w-[calc(100vw-1rem)] max-h-[92dvh] overflow-y-auto p-4 sm:w-full sm:p-6">
           <DialogHeader><DialogTitle>Adicionar obra à lista</DialogTitle><DialogDescription>Inclua livros que deseja ler, mesmo que ainda não façam parte da sua estante física.</DialogDescription></DialogHeader>
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); addWishlist.mutate(); }}>
             <div className="space-y-1.5"><Label htmlFor="wishlist-title">Título</Label><Input id="wishlist-title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={300} required /></div>
@@ -281,8 +281,8 @@ function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; on
   });
 
   return (
-    <article className="flex gap-3 rounded-xl border border-border/80 bg-card p-3 shadow-sm">
-      <div className="w-[76px] shrink-0">
+    <article className="flex min-w-0 gap-3 rounded-xl border border-border/80 bg-card p-3 shadow-sm">
+      <div className="w-16 shrink-0 sm:w-[76px]">
         {item.book?.cover_url ? <BookCover title={item.title} coverUrl={item.book.cover_url} /> : <div className="flex aspect-[2/3] items-center justify-center rounded-md border bg-secondary/60"><BookOpen className="size-7 text-muted-foreground/50" /></div>}
       </div>
       <div className="min-w-0 flex-1">
@@ -298,7 +298,7 @@ function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; on
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {item.book && <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={() => setWisdomOpen(true)}><Feather className="size-3" /> Livro de Sabedoria</Button>}
           {item.wishlist && <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-muted-foreground" onClick={onRemove}>Remover</Button>}
-          <span className="ml-auto text-[10px] text-muted-foreground">{item.category ?? "Sem área"}</span>
+          <span className="ml-auto max-w-full break-words text-[10px] text-muted-foreground sm:text-right">{item.category ?? "Sem área"}</span>
         </div>
       </div>
       <Dialog open={wisdomOpen} onOpenChange={setWisdomOpen}>
