@@ -196,11 +196,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEstanteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/perfil':
+    '/_authenticated/perfil': {
       id: '/_authenticated/perfil'
       path: '/perfil'
       fullPath: '/perfil'
       preLoaderRoute: typeof AuthenticatedPerfilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/perfil/estatisticas': {
+      id: '/_authenticated/perfil/estatisticas'
+      path: '/perfil/estatisticas'
+      fullPath: '/perfil/estatisticas'
+      preLoaderRoute: typeof AuthenticatedPerfilEstatisticasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/grupos/': {
