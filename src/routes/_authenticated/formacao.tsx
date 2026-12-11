@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { BookOpen, Bookmark, Check, ChevronRight, History, Plus, Search } from "lucide-react";
+import { BookOpen, Bookmark, Check, ChevronRight, History, Plus, Search, NotebookPen, Quote, Lightbulb, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { BookCover } from "@/components/book-cover";
@@ -174,6 +174,8 @@ function FormationPage() {
         </div>
       </section>
 
+      <StudyMemoryPanel userId={user.id} books={books} />
+
       <section className="space-y-3">
         <div>
           <h2 className="font-display text-xl">Explore por assunto</h2>
@@ -246,6 +248,96 @@ function FormationPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function StudyMemoryPanel({ userId, books }: { userId: string; books: Book[] }) {
+  const queryClient = useQueryClient();
+  const [mode, setMode] = useState<"notes" | "memory">("notes");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [source, setSource] = useState("");
+  const [entryType, setEntryType] = useState<"thought" | "quote" | "reference" | "learning">("thought");
+  const [bookId, setBookId] = useState("");
+  const [tags, setTags] = useState("");
+  const notesQuery = useQuery({
+    queryKey: ["study-notes", userId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("study_notes").select("*").eq("user_id", userId).order("updated_at", { ascending: false });
+      if (error) throw error;
+      return data as { id: string; title: string; content: string; book_id: string | null; updated_at: string }[];
+    },
+  });
+  const memoryQuery = useQuery({
+    queryKey: ["intellectual-memory", userId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("intellectual_entries").select("*").eq("user_id", userId).order("updated_at", { ascending: false });
+      if (error) throw error;
+      return data as { id: string; entry_type: string; title: string; content: string; source: string; updated_at: string }[];
+    },
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!title.trim() || !content.trim()) throw new Error("Preencha o título e o conteúdo.");
+      const table = mode === "notes" ? "study_notes" : "intellectual_entries";
+      const payload = mode === "notes"
+        ? { user_id: userId, title: title.trim(), content: content.trim(), book_id: bookId || null, tags: tags.split(",").map((v) => v.trim()).filter(Boolean) }
+        : { user_id: userId, entry_type: entryType, title: title.trim(), content: content.trim(), source: source.trim(), tags: tags.split(",").map((v) => v.trim()).filter(Boolean) };
+      const { error } = await (supabase as any).from(table).insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["study-notes", userId] }), queryClient.invalidateQueries({ queryKey: ["intellectual-memory", userId] })]);
+      setDialogOpen(false); setTitle(""); setContent(""); setSource(""); setTags(""); setBookId(""); setEntryType("thought");
+      toast.success(mode === "notes" ? "Anotação guardada." : "Registro acrescentado à sua memória intelectual.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível guardar."),
+  });
+  const remove = useMutation({
+    mutationFn: async ({ id, table }: { id: string; table: "study_notes" | "intellectual_entries" }) => {
+      const { error } = await (supabase as any).from(table).delete().eq("id", id).eq("user_id", userId);
+      if (error) throw error;
+    },
+    onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["study-notes", userId] }), queryClient.invalidateQueries({ queryKey: ["intellectual-memory", userId] })]); toast.success("Registro removido."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível remover."),
+  });
+  const items = mode === "notes" ? notesQuery.data ?? [] : memoryQuery.data ?? [];
+  const busy = mode === "notes" ? notesQuery.isLoading : memoryQuery.isLoading;
+  return (
+    <section className="rounded-2xl border bg-card p-4 sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Vida intelectual</p><h2 className="font-display text-xl">Caderno e memória</h2><p className="mt-1 text-sm text-muted-foreground">Conserve o que merece ser estudado, lembrado e aprofundado.</p></div>
+        <Button onClick={() => setDialogOpen(true)} className="w-full sm:w-auto"><Plus className="mr-2 size-4" /> Novo registro</Button>
+      </div>
+      <div className="mt-4 flex gap-2 border-b pb-2">
+        <Button size="sm" variant={mode === "notes" ? "default" : "ghost"} onClick={() => setMode("notes")}><NotebookPen className="mr-1.5 size-4" /> Caderno de estudo</Button>
+        <Button size="sm" variant={mode === "memory" ? "default" : "ghost"} onClick={() => setMode("memory")}><Lightbulb className="mr-1.5 size-4" /> Memória intelectual</Button>
+      </div>
+      {busy ? <p className="py-6 text-center text-sm text-muted-foreground">Carregando seus registros…</p> : items.length ? (
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
+          {items.map((item) => <article key={item.id} className="min-w-0 rounded-xl border bg-background/70 p-3">
+            <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words text-sm font-semibold">{item.title}</h3><p className="mt-0.5 text-[11px] text-muted-foreground">{mode === "notes" ? "Anotação de estudo" : ({thought:"Pensamento",quote:"Citação",reference:"Referência",learning:"Aprendizado"} as Record<string,string>)[(item as any).entry_type] ?? "Registro"} · {new Date(item.updated_at).toLocaleDateString("pt-BR")}</p></div><Button size="icon" variant="ghost" className="size-8 shrink-0 text-muted-foreground" aria-label="Excluir registro" onClick={() => remove.mutate({ id: item.id, table: mode === "notes" ? "study_notes" : "intellectual_entries" })}><Trash2 className="size-4" /></Button></div>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{item.content}</p>
+            {mode === "memory" && (item as any).source && <p className="mt-2 break-words text-xs text-primary">Fonte: {(item as any).source}</p>}
+            {mode === "notes" && (item as any).book_id && <p className="mt-2 text-xs text-primary">{books.find((b) => b.id === (item as any).book_id)?.title ?? "Obra vinculada"}</p>}
+          </article>)}
+        </div>
+      ) : <p className="mt-4 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{mode === "notes" ? "Suas anotações de estudo aparecerão aqui." : "Guarde aqui pensamentos, citações, referências e aprendizados importantes."}</p>}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1rem)] overflow-y-auto sm:max-w-xl">
+          <DialogHeader><DialogTitle className="font-display text-2xl">{mode === "notes" ? "Nova anotação" : "Novo registro intelectual"}</DialogTitle><DialogDescription>Um arquivo pessoal, privado e organizado para suas leituras e estudos.</DialogDescription></DialogHeader>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+            {mode === "memory" && <div className="space-y-1"><Label>Tipo de registro</Label><select value={entryType} onChange={(e) => setEntryType(e.target.value as typeof entryType)} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="thought">Pensamento</option><option value="quote">Citação</option><option value="reference">Referência</option><option value="learning">Aprendizado</option></select></div>}
+            <div className="space-y-1"><Label>Título</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={180} required placeholder="Dê um título ao registro" /></div>
+            <div className="space-y-1"><Label>{mode === "notes" ? "Anotação" : entryType === "quote" ? "Citação ou trecho" : "Conteúdo"}</Label><Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={5} maxLength={12000} required placeholder="Registre a ideia com suas próprias palavras…" /></div>
+            {mode === "notes" ? <div className="space-y-1"><Label>Vincular a um livro (opcional)</Label><select value={bookId} onChange={(e) => setBookId(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">Nenhum livro</option>{books.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}</select></div> : <div className="space-y-1"><Label>Fonte ou referência (opcional)</Label><Input value={source} onChange={(e) => setSource(e.target.value)} maxLength={500} placeholder="Autor, obra, página ou endereço" /></div>}
+            <div className="space-y-1"><Label>Etiquetas (opcional)</Label><Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="Ex.: ética, história, virtudes" /></div>
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button><Button type="submit" disabled={save.isPending}>Guardar</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 }
 
