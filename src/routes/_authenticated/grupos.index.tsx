@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Users } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -127,10 +128,19 @@ function GroupsPage() {
                 params={{ groupId: g.id }}
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 transition-colors hover:bg-accent"
               >
-                <span className="min-w-0">
-                  <span className="block truncate font-display text-lg font-semibold">{g.name}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {g.memberCount} {g.memberCount === 1 ? "pessoa" : "pessoas"}
+                <span className="flex min-w-0 items-center gap-4">
+                  <Avatar className="size-14 shrink-0 rounded-xl border border-border shadow-sm">
+                    <AvatarImage src={g.avatar_url ?? undefined} alt={g.name} className="object-cover" />
+                    <AvatarFallback className="rounded-xl bg-primary/10 text-primary">
+                      <Users className="size-6" aria-hidden="true" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="min-w-0">
+                    <span className="block truncate font-display text-lg font-semibold">{g.name}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {g.memberCount} {g.memberCount === 1 ? "pessoa" : "pessoas"}
+                    </span>
+                    {g.description ? <span className="mt-0.5 block truncate text-xs text-muted-foreground/80">{g.description}</span> : null}
                   </span>
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
