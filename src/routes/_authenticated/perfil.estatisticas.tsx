@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, BookOpen, ClipboardList, Users, CheckCircle2, BookMarked, Star, Handshake, LibraryBig } from "lucide-react";
+import { ArrowLeft, BookOpen, ClipboardList, Users, CheckCircle2, BookMarked, Star, Handshake, LibraryBig, UserRound, ChartNoAxesCombined } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/seo";
@@ -95,7 +95,11 @@ function ProfileStatisticsPage() {
   ] : [];
 
   return <div className="mx-auto max-w-6xl space-y-6">
-    <Link to="/estante" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Voltar à estante</Link>
+    <Link to="/perfil" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Voltar ao perfil</Link>
+    <nav aria-label="Seções do perfil" className="grid grid-cols-2 gap-2 rounded-xl border border-border/80 bg-muted/40 p-1.5">
+      <Link to="/perfil" className="flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground"><UserRound className="size-4" /> Meu perfil</Link>
+      <div aria-current="page" className="flex items-center justify-center gap-2 rounded-lg bg-card px-3 py-2.5 text-sm font-semibold text-foreground shadow-sm"><ChartNoAxesCombined className="size-4" /> Estatísticas</div>
+    </nav>
     <header className="space-y-2">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Seu percurso na comunidade</p>
       <h1 className="font-display text-3xl font-semibold sm:text-4xl">Minhas estatísticas</h1>
