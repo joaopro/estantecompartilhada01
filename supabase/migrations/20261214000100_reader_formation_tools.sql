@@ -7,8 +7,8 @@ create table if not exists public.reader_library (
   authors text not null default '',
   cover_url text,
   category text,
-  status text not null default 'wishlist'
-    check (status in ('wishlist','reading','completed','paused')),
+  status text not null default 'not_started'
+    check (status in ('not_started','wishlist','reading','completed','paused')),
   personal_collection text,
   tags text[] not null default '{}',
   created_at timestamptz not null default now(),
@@ -16,7 +16,7 @@ create table if not exists public.reader_library (
   constraint reader_library_book_title_check check (length(trim(title)) > 0)
 );
 create unique index if not exists reader_library_user_book_unique
-  on public.reader_library(user_id, book_id) where book_id is not null;
+  on public.reader_library(user_id, book_id);
 create index if not exists reader_library_user_status_idx
   on public.reader_library(user_id, status, updated_at desc);
 
