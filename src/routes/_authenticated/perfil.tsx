@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck } from "lucide-react";
+import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck, Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -28,17 +28,23 @@ function ProfilePage() {
   const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
   const queryClient = useQueryClient();
   const [name, setName] = useState(profile?.display_name ?? "");
+  const [whatsapp, setWhatsapp] = useState(profile?.whatsapp ?? "");
+  const [email, setEmail] = useState(user.email ?? "");
   const [passwordEmailSent, setPasswordEmailSent] = useState(false);
 
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("profiles")
-        .update({ display_name: name.trim() }).eq("id", user.id);
+        .update({ display_name: name.trim(), whatsapp: whatsapp.trim() || null }).eq("id", user.id);
       if (error) throw error;
+      if (email.trim().toLowerCase() !== (user.email ?? "").toLowerCase()) {
+        const { error: emailError } = await supabase.auth.updateUser({ email: email.trim() });
+        if (emailError) throw emailError;
+      }
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries();
-      toast.success("Perfil salvo.");
+      toast.success(email.trim().toLowerCase() !== (user.email ?? "").toLowerCase() ? "Perfil salvo. Confirme a alteração do e-mail pela mensagem enviada." : "Perfil salvo.");
     },
     onError: (e) => toast.error(friendlyError(e)),
   });
@@ -180,8 +186,14 @@ function ProfilePage() {
             <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
           </div>
           <div className="space-y-1.5">
+            <Label htmlFor="profile-whatsapp">WhatsApp</Label>
+            <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+55 43 99999-9999" maxLength={20} inputMode="tel" /></div>
+            <p className="text-xs text-muted-foreground">Inclua o DDD e o código do país. O número ficará associado ao seu perfil.</p>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="profile-email">E-mail da conta</Label>
-            <Input id="profile-email" value={user.email} readOnly disabled />
+            <Input id="profile-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <p className="text-xs text-muted-foreground">Ao trocar o e-mail, o serviço poderá pedir confirmação na caixa de entrada.</p>
           </div>
           <Button type="submit" disabled={save.isPending}>{save.isPending ? "Salvando…" : "Salvar alterações"}</Button>
         </form>
