@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/errors";
-import { profileQuery } from "@/lib/queries";
+import { myBooksQuery, profileQuery } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/perfil")({
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/perfil")({
 function ProfilePage() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
+  const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
   const queryClient = useQueryClient();
   const [name, setName] = useState(profile?.display_name ?? "");
 
@@ -41,6 +42,13 @@ function ProfilePage() {
     onError: (e) => toast.error(friendlyError(e)),
   });
 
+  const readerTitle =
+    books.length >= 100 ? "Bibliotecário da comunidade" :
+    books.length >= 50 ? "Guardião de grandes estantes" :
+    books.length >= 20 ? "Leitor dedicado" :
+    books.length >= 5 ? "Explorador literário" :
+    "Leitor em formação";
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     save.mutate();
@@ -49,7 +57,24 @@ function ProfilePage() {
   return (
     <div className="max-w-md">
       <h1 className="text-3xl font-semibold sm:text-4xl">Perfil</h1>
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4 rounded-xl border bg-card p-5">
+      <section className="mt-6 rounded-xl border bg-card p-5">
+        <p className="text-sm text-muted-foreground">Seu título de leitor</p>
+        <h2 className="mt-1 text-xl font-semibold">{readerTitle}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Um reconhecimento que evolui conforme sua biblioteca cresce.
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="rounded-lg bg-muted/60 p-3">
+            <p className="text-2xl font-semibold tabular-nums">{books.length}</p>
+            <p className="text-xs text-muted-foreground">Livros cadastrados</p>
+          </div>
+          <div className="rounded-lg bg-muted/60 p-3">
+            <p className="text-2xl font-semibold tabular-nums">{books.filter((book) => book.lendable).length}</p>
+            <p className="text-xs text-muted-foreground">Disponíveis para emprestar</p>
+          </div>
+        </div>
+      </section>
+      <form onSubmit={handleSubmit} className="mt-4 space-y-4 rounded-xl border bg-card p-5">
         <div className="space-y-1.5">
           <Label htmlFor="profile-name">Nome que os grupos veem</Label>
           <Input
