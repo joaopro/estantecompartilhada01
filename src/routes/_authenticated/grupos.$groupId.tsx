@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Copy, Share2, Camera, Crown, ShieldCheck, BookOpen, Users, Info, UserRound, GraduationCap, Plus, FileText, Link2, Download, Trash2, ExternalLink } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { BookCover } from "@/components/book-cover";
@@ -98,7 +98,7 @@ function GroupPage() {
     onError: (e) => toast.error(friendlyError(e)),
   });
 
-  async function publishMaterial(event: React.FormEvent<HTMLFormElement>) {
+  async function publishMaterial(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canManage) return toast.error("Somente o criador e os moderadores podem publicar materiais.");
     const title = materialTitle.trim();
@@ -143,7 +143,7 @@ function GroupPage() {
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
-  async function deleteMaterial(material: (typeof materialsQuery.data extends (infer T)[] | undefined ? T : never)) {
+  async function deleteMaterial(material: NonNullable<typeof materialsQuery.data>[number]) {
     if (!canManage || !window.confirm("Excluir este material da formação do grupo?")) return;
     if (material.file_path) {
       const { error: storageError } = await supabase.storage.from("group-formation").remove([material.file_path]);
