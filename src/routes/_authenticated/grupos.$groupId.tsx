@@ -214,6 +214,7 @@ function GroupPage() {
 
   const tabs = [
     { id: "biblioteca", label: "Biblioteca", icon: BookOpen },
+    { id: "formacao", label: "Formação", icon: GraduationCap },
     { id: "membros", label: "Membros", icon: Users },
     { id: "sobre", label: "Sobre", icon: Info },
   ];
