@@ -1153,9 +1153,6 @@ for insert to authenticated with check (
 
 
 -- ============================================================
--- supabase/migrations/20261218000100_restore_admin_rpc_profile_controls.sql
--- ============================================================
-
 -- Corrige a RPC ausente no painel e amplia a edição administrativa de perfis.
 create or replace function public.platform_admin_overview_page(
   p_page integer default 1,
@@ -1238,7 +1235,8 @@ grant execute on function public.platform_admin_overview_page(integer,integer,te
 create or replace function public.platform_admin_update_profile(
   p_user_id uuid,
   p_display_name text,
-  p_whatsapp text
+  p_whatsapp text,
+  p_avatar_url text
 ) returns jsonb
 language plpgsql
 security definer
@@ -1254,15 +1252,17 @@ begin
   end if;
   update public.profiles
     set display_name = left(trim(p_display_name),80),
-        whatsapp = nullif(left(trim(coalesce(p_whatsapp,'')),30),'')
+        whatsapp = nullif(left(trim(coalesce(p_whatsapp,'')),30),''),
+        avatar_url = nullif(left(trim(coalesce(p_avatar_url,'')),1000),'')
   where id = p_user_id;
   get diagnostics affected = row_count;
   if affected = 0 then raise exception 'Perfil não encontrado.'; end if;
   return jsonb_build_object('success',true,'affected',affected);
 end;
 $$;
-revoke all on function public.platform_admin_update_profile(uuid,text,text) from public,anon;
+revoke all on function public.platform_admin_update_profile(uuid,text,text,text) from public,anon;
 grant execute on function public.platform_admin_update_profile(uuid,text,text) to authenticated;
 
 -- Solicita atualização imediata do cache de funções do PostgREST.
 notify pgrst, 'reload schema';
+
