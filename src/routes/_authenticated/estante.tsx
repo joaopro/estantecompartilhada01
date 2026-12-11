@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { AddBookDialog } from "@/components/add-book-dialog";
@@ -19,6 +20,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,6 +77,13 @@ function ShelfPage() {
 
 function ShelfBook({ book }: { book: Book }) {
   const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(book.title);
+  const [authors, setAuthors] = useState(book.authors);
+  const [publisher, setPublisher] = useState(book.publisher);
+  const [year, setYear] = useState(book.published_year);
+  const [isbn, setIsbn] = useState(book.isbn);
+
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ["books"] });
     await queryClient.invalidateQueries({ queryKey: ["group"] });
@@ -85,6 +95,27 @@ function ShelfBook({ book }: { book: Book }) {
       if (error) throw error;
     },
     onSuccess: refresh,
+    onError: (e) => toast.error(friendlyError(e)),
+  });
+
+  const update = useMutation({
+    mutationFn: async () => {
+      const cleanTitle = title.trim();
+      if (!cleanTitle) throw new Error("Informe o título do livro.");
+      const { error } = await supabase.from("books").update({
+        title: cleanTitle,
+        authors: authors.trim(),
+        publisher: publisher.trim(),
+        published_year: year.trim(),
+        isbn: isbn.trim(),
+      }).eq("id", book.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refresh();
+      setEditing(false);
+      toast.success("Informações do livro atualizadas.");
+    },
     onError: (e) => toast.error(friendlyError(e)),
   });
 
@@ -100,6 +131,11 @@ function ShelfBook({ book }: { book: Book }) {
     },
     onError: (e) => toast.error(friendlyError(e)),
   });
+
+  function handleEdit(e: FormEvent) {
+    e.preventDefault();
+    update.mutate();
+  }
 
   const switchId = `lend-${book.id}`;
 
@@ -127,25 +163,77 @@ function ShelfBook({ book }: { book: Book }) {
             {book.lendable ? "Empresto" : "Não empresto"}
           </Label>
         </div>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Remover ${book.title}`}>
-              <Trash2 />
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Remover “{book.title}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                O livro sai da sua estante e o histórico de empréstimos dele é apagado.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Manter</AlertDialogCancel>
-              <AlertDialogAction onClick={() => remove.mutate()}>Remover</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <div className="flex shrink-0 items-center">
+          <Dialog open={editing} onOpenChange={(open) => {
+            setEditing(open);
+            if (open) {
+              setTitle(book.title);
+              setAuthors(book.authors);
+              setPublisher(book.publisher);
+              setYear(book.published_year);
+              setIsbn(book.isbn);
+            }
+          }}>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-8" aria-label={`Editar ${book.title}`}>
+                <Pencil />
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Editar livro</DialogTitle>
+                <DialogDescription>Atualize os dados bibliográficos da sua edição.</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleEdit} className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor={`title-${book.id}`}>Título</Label>
+                  <Input id={`title-${book.id}`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} required />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`authors-${book.id}`}>Autores</Label>
+                  <Input id={`authors-${book.id}`} value={authors} onChange={(e) => setAuthors(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`publisher-${book.id}`}>Editora</Label>
+                  <Input id={`publisher-${book.id}`} value={publisher} onChange={(e) => setPublisher(e.target.value)} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`year-${book.id}`}>Ano</Label>
+                    <Input id={`year-${book.id}`} value={year} onChange={(e) => setYear(e.target.value)} maxLength={4} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`isbn-${book.id}`}>ISBN</Label>
+                    <Input id={`isbn-${book.id}`} value={isbn} onChange={(e) => setIsbn(e.target.value)} maxLength={20} />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancelar</Button>
+                  <Button type="submit" disabled={update.isPending}>Salvar alterações</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-8" aria-label={`Remover ${book.title}`}>
+                <Trash2 />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remover “{book.title}”?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  O livro sai da sua estante e o histórico de empréstimos dele é apagado.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Manter</AlertDialogCancel>
+                <AlertDialogAction onClick={() => remove.mutate()}>Remover</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </div>
     </li>
   );
