@@ -269,21 +269,36 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          avatar_url: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
           id: string
+          avatar_url?: string | null
         }
         Update: {
           created_at?: string
           display_name?: string
           id?: string
+          avatar_url?: string | null
         }
         Relationships: []
       }
     }
+      notifications: {
+        Row: { id: string; user_id: string; actor_id: string | null; type: string; loan_id: string | null; message: string; read_at: string | null; created_at: string }
+        Insert: { id?: string; user_id: string; actor_id?: string | null; type: string; loan_id?: string | null; message: string; read_at?: string | null; created_at?: string }
+        Update: { id?: string; user_id?: string; actor_id?: string | null; type?: string; loan_id?: string | null; message?: string; read_at?: string | null; created_at?: string }
+        Relationships: []
+      }
+      platform_admins: {
+        Row: { user_id: string; created_at: string }
+        Insert: { user_id: string; created_at?: string }
+        Update: { user_id?: string; created_at?: string }
+        Relationships: []
+      }
     Views: {
       [_ in never]: never
     }
