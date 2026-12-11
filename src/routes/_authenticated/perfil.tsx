@@ -2,6 +2,8 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck, Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
 
 import { RouteError, RouteNotFound } from "@/components/route-states";
@@ -13,6 +15,82 @@ import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { myBooksQuery, profileQuery } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
+
+
+const PHONE_COUNTRIES = [
+  { code: "BR", name: "Brasil", dial: "55", flag: "🇧🇷" },
+  { code: "US", name: "Estados Unidos", dial: "1", flag: "🇺🇸" },
+  { code: "CA", name: "Canadá", dial: "1", flag: "🇨🇦" },
+  { code: "PT", name: "Portugal", dial: "351", flag: "🇵🇹" },
+  { code: "GB", name: "Reino Unido", dial: "44", flag: "🇬🇧" },
+  { code: "ES", name: "Espanha", dial: "34", flag: "🇪🇸" },
+  { code: "FR", name: "França", dial: "33", flag: "🇫🇷" },
+  { code: "DE", name: "Alemanha", dial: "49", flag: "🇩🇪" },
+  { code: "IT", name: "Itália", dial: "39", flag: "🇮🇹" },
+  { code: "AR", name: "Argentina", dial: "54", flag: "🇦🇷" },
+  { code: "CL", name: "Chile", dial: "56", flag: "🇨🇱" },
+  { code: "UY", name: "Uruguai", dial: "598", flag: "🇺🇾" },
+  { code: "PY", name: "Paraguai", dial: "595", flag: "🇵🇾" },
+  { code: "MX", name: "México", dial: "52", flag: "🇲🇽" },
+  { code: "JP", name: "Japão", dial: "81", flag: "🇯🇵" },
+] as const;
+
+function parseStoredPhone(value: string | null | undefined) {
+  const digits = (value ?? "").replace(/\\D/g, "");
+  const country = [...PHONE_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length)
+    .find((item) => digits.startsWith(item.dial) && digits.length > item.dial.length);
+  if (!country) return { countryCode: "BR", national: digits.startsWith("55") ? digits.slice(2) : digits };
+  return { countryCode: country.code, national: digits.slice(country.dial.length) };
+}
+
+function formatNationalPhone(value: string, countryCode: string) {
+  const digits = value.replace(/\\D/g, "").slice(0, countryCode === "BR" ? 11 : 15);
+  if (countryCode === "BR") {
+    if (digits.length <= 2) return digits;
+    const area = digits.slice(0, 2);
+    const rest = digits.slice(2);
+    return rest.length <= 8
+      ? `(${area}) ${rest.slice(0, 4)}${rest.length > 4 ? "-" + rest.slice(4) : ""}`
+      : `(${area}) ${rest.slice(0, 5)}${rest.length > 5 ? "-" + rest.slice(5) : ""}`;
+  }
+  if (countryCode === "US" || countryCode === "CA") {
+    return digits.length <= 3 ? digits : digits.length <= 6
+      ? `(${digits.slice(0, 3)}) ${digits.slice(3)}`
+      : `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+  }
+  if (countryCode === "PT") return digits.replace(/^(\\d{3})(\\d{0,3})(\\d{0,3}).*/, (_, a, b, d) => [a, b, d].filter(Boolean).join(" "));
+  return digits.replace(/(\\d{3})(?=\\d)/g, "$1 ").trim();
+}
+
+async function cropSquareImage(file: File, zoom: number, offsetX: number, offsetY: number) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Não foi possível abrir esta imagem."));
+    });
+    const size = 640;
+    const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight) * zoom;
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const x = (size - width) / 2 + (offsetX / 100) * (width - size) / 2;
+    const y = (size - height) / 2 + (offsetY / 100) * (height - size) / 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Não foi possível preparar a imagem.");
+    context.drawImage(image, x, y, width, height);
+    const blob = await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Falha ao preparar a imagem.")), "image/jpeg", 0.9)
+    );
+    return new File([blob], "avatar.jpg", { type: "image/jpeg" });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 export const Route = createFileRoute("/_authenticated/perfil")({
   head: () => pageHead("Perfil — Estante", "O nome que os seus grupos veem na Estante."),
@@ -28,14 +106,22 @@ function ProfilePage() {
   const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
   const queryClient = useQueryClient();
   const [name, setName] = useState(profile?.display_name ?? "");
-  const [whatsapp, setWhatsapp] = useState(profile?.whatsapp ?? "");
+  const initialPhone = parseStoredPhone(profile?.whatsapp);
+  const [phoneCountry, setPhoneCountry] = useState(initialPhone.countryCode);
+  const [phoneNational, setPhoneNational] = useState(initialPhone.national);
+  const whatsapp = formatNationalPhone(phoneNational, phoneCountry);
+  const selectedCountry = PHONE_COUNTRIES.find((country) => country.code === phoneCountry) ?? PHONE_COUNTRIES[0];
+  const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
+  const [cropZoom, setCropZoom] = useState([1]);
+  const [cropX, setCropX] = useState([0]);
+  const [cropY, setCropY] = useState([0]);
   const [email, setEmail] = useState(user.email ?? "");
   const [passwordEmailSent, setPasswordEmailSent] = useState(false);
 
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("profiles")
-        .update({ display_name: name.trim(), whatsapp: whatsapp.trim() || null }).eq("id", user.id);
+        .update({ display_name: name.trim(), whatsapp: phoneNational.trim() ? `+${selectedCountry.dial}${phoneNational.replace(/\\D/g, "")}` : null }).eq("id", user.id);
       if (error) throw error;
       if (email.trim().toLowerCase() !== (user.email ?? "").toLowerCase()) {
         const { error: emailError } = await supabase.auth.updateUser({ email: email.trim() });
@@ -145,7 +231,7 @@ function ProfilePage() {
             </label>
             <input id="avatar-upload" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploadAvatar.isPending} onChange={(event) => {
               const file = event.target.files?.[0];
-              if (file) uploadAvatar.mutate(file);
+              if (file) { setPendingAvatar(file); setCropZoom([1]); setCropX([0]); setCropY([0]); }
               event.currentTarget.value = "";
             }} />
           </div>
@@ -158,7 +244,7 @@ function ProfilePage() {
               </Button>
               {profile?.avatar_url && <Button type="button" size="sm" variant="ghost" disabled={removeAvatar.isPending} onClick={() => removeAvatar.mutate()}>Remover</Button>}
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">JPG, PNG ou WebP · até 2 MB</p>
+            <p className="mt-2 text-[11px] text-muted-foreground">JPG, PNG ou WebP · até 2 MB · ajuste o enquadramento antes de salvar</p>
           </div>
         </div>
 
@@ -187,8 +273,13 @@ function ProfilePage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="profile-whatsapp">WhatsApp</Label>
-            <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+55 43 99999-9999" maxLength={20} inputMode="tel" /></div>
-            <p className="text-xs text-muted-foreground">Inclua o DDD e o código do país. O número ficará associado ao seu perfil.</p>
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+              <select aria-label="País do telefone" value={phoneCountry} onChange={(e) => setPhoneCountry(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
+                {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name} (+{country.dial})</option>)}
+              </select>
+              <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\\D/g, ""))} placeholder={phoneCountry === "BR" ? "(43) 99999-9999" : "Número de telefone"} maxLength={24} inputMode="tel" /></div>
+            </div>
+            <p className="text-xs text-muted-foreground">O código do país e a formatação são aplicados automaticamente ao digitar.</p>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="profile-email">E-mail da conta</Label>
@@ -214,6 +305,50 @@ function ProfilePage() {
           </div>
         </section>
       </section>
+
+      <Dialog open={Boolean(pendingAvatar)} onOpenChange={(open) => { if (!open) setPendingAvatar(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">Ajustar fotografia</DialogTitle>
+            <DialogDescription>Arraste os controles para centralizar o rosto ou o elemento principal antes de salvar.</DialogDescription>
+          </DialogHeader>
+          {pendingAvatar && <div className="mx-auto size-64 overflow-hidden rounded-full border-4 border-card bg-muted shadow-inner">
+            <img
+              src={URL.createObjectURL(pendingAvatar)}
+              alt="Prévia do enquadramento"
+              className="size-full object-cover"
+              style={{ objectPosition: `${50 + cropX[0] / 2}% ${50 + cropY[0] / 2}%`, transform: `scale(${cropZoom[0]})` }}
+            />
+          </div>}
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm"><Label>Zoom</Label><span className="text-muted-foreground">{cropZoom[0].toFixed(1)}×</span></div>
+              <Slider min={1} max={3} step={0.05} value={cropZoom} onValueChange={setCropZoom} />
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm"><Label>Centralização horizontal</Label><span className="text-muted-foreground">{cropX[0]}</span></div>
+              <Slider min={-100} max={100} step={1} value={cropX} onValueChange={setCropX} />
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm"><Label>Centralização vertical</Label><span className="text-muted-foreground">{cropY[0]}</span></div>
+              <Slider min={-100} max={100} step={1} value={cropY} onValueChange={setCropY} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPendingAvatar(null)}>Cancelar</Button>
+            <Button type="button" disabled={uploadAvatar.isPending} onClick={async () => {
+              if (!pendingAvatar) return;
+              try {
+                const cropped = await cropSquareImage(pendingAvatar, cropZoom[0], cropX[0], cropY[0]);
+                await uploadAvatar.mutateAsync(cropped);
+                setPendingAvatar(null);
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "Não foi possível ajustar a imagem.");
+              }
+            }}>{uploadAvatar.isPending ? "Salvando…" : "Salvar fotografia"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
