@@ -12,6 +12,7 @@ export type BookDraft = {
   publisher: string;
   published_year: string;
   cover_url: string | null;
+  category: string | null;
 };
 
 const brasilApiSchema = z.object({
@@ -20,6 +21,7 @@ const brasilApiSchema = z.object({
   publisher: z.string().nullish(),
   year: z.number().nullish(),
   cover_url: z.string().nullish(),
+  subjects: z.array(z.string()).nullish(),
 });
 
 const openLibrarySchema = z.record(
@@ -30,8 +32,32 @@ const openLibrarySchema = z.record(
     publishers: z.array(z.object({ name: z.string() })).nullish(),
     publish_date: z.string().nullish(),
     cover: z.object({ medium: z.string().nullish() }).nullish(),
+    subjects: z.array(z.union([z.string(), z.object({ name: z.string().nullish() })])).nullish(),
   }),
 );
+
+
+const CATEGORY_RULES: Array<{ category: string; terms: string[] }> = [
+  { category: "Fantasia", terms: ["fantasy", "fantasia", "magia", "dragões", "dragons", "mitologia", "mythology"] },
+  { category: "Ficção científica", terms: ["science fiction", "ficção científica", "sci-fi", "dystopia", "distopia", "space", "espaço"] },
+  { category: "Romance", terms: ["romance", "love stories", " histórias de amor", "romantic"] },
+  { category: "História", terms: ["history", "história", "historical", "histórico", "guerra", "war"] },
+  { category: "Filosofia", terms: ["philosophy", "filosofia", "ethics", "ética", "metaphysics"] },
+  { category: "Religião", terms: ["religion", "religião", "christianity", "cristianismo", "theology", "teologia", "bible", "bíblia", "spirituality"] },
+  { category: "Biografia", terms: ["biography", "biografia", "autobiography", "memórias", "memoir"] },
+  { category: "Literatura clássica", terms: ["classics", "classic literature", "literatura clássica", "classic fiction"] },
+  { category: "Suspense", terms: ["thriller", "suspense", "mystery", "mistério", "crime", "detective"] },
+];
+
+function inferCategory(subjects: string[]): string | null {
+  const normalized = subjects.join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  for (const rule of CATEGORY_RULES) {
+    if (rule.terms.some((term) => normalized.includes(term.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR")))) {
+      return rule.category;
+    }
+  }
+  return null;
+}
 
 async function getJson(url: string): Promise<unknown> {
   try {
@@ -75,5 +101,6 @@ export async function lookupIsbn(raw: string): Promise<BookDraft | null> {
     publisher: br?.publisher?.trim() || ol?.publishers?.[0]?.name || "",
     published_year: br?.year ? String(br.year) : olYear,
     cover_url: https(ol?.cover?.medium) ?? https(br?.cover_url),
+    category,
   };
 }
