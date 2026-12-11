@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { BookOpen, Bookmark, Check, ChevronRight, Feather, LibraryBig, Plus, Search, Sparkles } from "lucide-react";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/formacao")({
   component: FormationPage,
 });
 
-type Status = "wishlist" | "reading" | "completed" | "paused";
+type Status = "not_started" | "wishlist" | "reading" | "completed" | "paused";
 type Entry = {
   id: string;
   user_id: string;
@@ -35,7 +35,7 @@ type Entry = {
   created_at: string;
 };
 
-const STATUS_LABEL: Record<Status, string> = {
+const STATUS_LABEL: Record<Status, string> = {\n  not_started: "Ainda não comecei",
   wishlist: "Quero ler",
   reading: "Em leitura",
   completed: "Concluído",
@@ -74,7 +74,7 @@ function FormationPage() {
   const visible = useMemo(() => {
     const shelf = books.map((book) => {
       const entry = entryByBook.get(book.id);
-      return { book, entry, title: book.title, authors: book.authors, category: book.category, status: entry?.status ?? "wishlist" as Status, collection: entry?.personal_collection ?? "", tags: entry?.tags ?? [], wishlist: false };
+      return { book, entry, title: book.title, authors: book.authors, category: book.category, status: entry?.status ?? "not_started" as Status, collection: entry?.personal_collection ?? "", tags: entry?.tags ?? [], wishlist: false };
     });
     const wishlist = entries.filter((e) => !e.book_id).map((entry) => ({
       book: null, entry, title: entry.title, authors: entry.authors, category: entry.category,
@@ -114,6 +114,17 @@ function FormationPage() {
       toast.success("Obra adicionada à lista de leitura.");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível adicionar."),
+  });
+
+  const updateWishlist = useMutation({
+    mutationFn: async ({ id, status, collection, tags }: { id: string; status: Status; collection: string; tags: string[] }) => {
+      const { error } = await (supabase as any).from("reader_library").update({
+        status, personal_collection: collection.trim() || null, tags,
+      }).eq("id", id).eq("user_id", user.id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["reader-library", user.id] }),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível salvar."),
   });
 
   const removeWishlist = useMutation({
@@ -183,7 +194,7 @@ function FormationPage() {
           <div className="mt-5 rounded-xl border border-dashed bg-card/70 px-5 py-10 text-center"><Bookmark className="mx-auto size-7 text-muted-foreground/60" /><h3 className="mt-3 font-display text-xl">Nenhuma obra nesta seleção</h3><p className="mt-1 text-sm text-muted-foreground">Adicione uma obra à lista ou altere os filtros.</p></div>
         ) : (
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {visible.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book && saveEntry.mutate({ book: item.book, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}
+            {visible.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}
           </div>
         )}
       </section>
@@ -216,7 +227,7 @@ function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; on
   const [idea, setIdea] = useState("");
   const [teachings, setTeachings] = useState("");
   const [questions, setQuestions] = useState("");
-  const [response, setResponse] = useState("");
+  const [response, setResponse] = useState("");\n  const queryClient = useQueryClient();\n  const { data: savedWisdom } = useQuery({\n    queryKey: ["wisdom-entry", userId, item.book?.id],\n    enabled: wisdomOpen && Boolean(item.book),\n    queryFn: async () => {\n      const { data, error } = await (supabase as any).from("wisdom_entries").select("*").eq("user_id", userId).eq("book_id", item.book!.id).maybeSingle();\n      if (error) throw error;\n      return data as { central_idea: string; teachings: string; questions: string; personal_response: string } | null;\n    },\n  });\n  useEffect(() => {\n    if (savedWisdom) { setIdea(savedWisdom.central_idea); setTeachings(savedWisdom.teachings); setQuestions(savedWisdom.questions); setResponse(savedWisdom.personal_response); }\n    else if (wisdomOpen) { setIdea(""); setTeachings(""); setQuestions(""); setResponse(""); }\n  }, [savedWisdom, wisdomOpen]);
 
   const saveWisdom = useMutation({
     mutationFn: async () => {
@@ -227,7 +238,7 @@ function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; on
       }, { onConflict: "user_id,book_id" });
       if (error) throw error;
     },
-    onSuccess: () => { setWisdomOpen(false); toast.success("Reflexões guardadas."); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["wisdom-entry", userId, item.book?.id] }); setWisdomOpen(false); toast.success("Reflexões guardadas."); },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível guardar."),
   });
 
@@ -239,11 +250,11 @@ function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; on
       <div className="min-w-0 flex-1">
         <h3 className="line-clamp-2 font-semibold leading-snug">{item.title}</h3>
         <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.authors || "Autor não informado"}</p>
-        <select aria-label={`Estado de leitura de ${item.title}`} value={status} onChange={(e) => { const v = e.target.value as Status; setStatus(v); if (item.book) onSave({ status: v, collection, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) }); else void (supabase as any).from("reader_library").update({ status: v }).eq("id", item.entry?.id).eq("user_id", userId).then(({ error }: { error: unknown }) => error ? toast.error("Não foi possível atualizar.") : undefined); }} className="mt-2 h-8 w-full rounded-md border border-input bg-background px-2 text-xs">
+        <select aria-label={`Estado de leitura de ${item.title}`} value={status} onChange={(e) => { const v = e.target.value as Status; setStatus(v); onSave({ status: v, collection, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) }); }} className="mt-2 h-8 w-full rounded-md border border-input bg-background px-2 text-xs">
           {Object.entries(STATUS_LABEL).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <div className="mt-2 space-y-1.5">
-          <Input aria-label="Coleção pessoal" placeholder="Coleção (ex.: Formação cristã)" value={collection} onChange={(e) => setCollection(e.target.value)} onBlur={() => item.book && onSave({ status, collection, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) })} className="h-8 text-xs" />
+          <Input aria-label="Coleção pessoal" placeholder="Coleção (ex.: Formação cristã)" value={collection} onChange={(e) => setCollection(e.target.value)} onBlur={() => onSave({ status, collection, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) })} className="h-8 text-xs" />
           <Input aria-label="Etiquetas" placeholder="Etiquetas, separadas por vírgula" value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => item.book && onSave({ status, collection, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) })} className="h-8 text-xs" />
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
