@@ -23,7 +23,20 @@ import { findBookCover, lookupIsbn, type BookDraft } from "@/lib/book-lookup";
 import { friendlyError } from "@/lib/errors";
 import { isValidIsbn, normalizeIsbn } from "@/lib/isbn";
 
-function HelpHint({ children }: { children: string }) {\n  return (\n    <Tooltip>\n      <TooltipTrigger asChild>\n        <button type="button" aria-label="Onde encontrar esta informação?" className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">\n          <HelpCircle className="size-4" />\n        </button>\n      </TooltipTrigger>\n      <TooltipContent side="top" className="max-w-56 leading-relaxed">{children}</TooltipContent>\n    </Tooltip>\n  );\n}\n\nconst EMPTY: BookDraft = {
+function HelpHint({ children }: { children: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" aria-label="Onde encontrar esta informação?" className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+          <HelpCircle className="size-4" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-56 leading-relaxed">{children}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+const EMPTY: BookDraft = {
   isbn: "",
   title: "",
   authors: "",
@@ -43,7 +56,8 @@ export function AddBookDialog({ userId }: { userId: string }) {
   const [hint, setHint] = useState<string | null>(null);
   const [lendable, setLendable] = useState(true);
   const [category, setCategory] = useState("");
-  const [readingDuration, setReadingDuration] = useState("");\n  const [searchingCover, setSearchingCover] = useState(false);
+  const [readingDuration, setReadingDuration] = useState("");
+  const [searchingCover, setSearchingCover] = useState(false);
 
   function reset() {
     setCode("");
@@ -143,7 +157,8 @@ export function AddBookDialog({ userId }: { userId: string }) {
           <Plus /> Adicionar livro
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">\n        <TooltipProvider>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <TooltipProvider>
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Adicionar livro</DialogTitle>
           <DialogDescription>
@@ -303,7 +318,8 @@ export function AddBookDialog({ userId }: { userId: string }) {
             </div>
           </form>
         )}
-        </TooltipProvider>\n      </DialogContent>
+        </TooltipProvider>
+      </DialogContent>
     </Dialog>
   );
 }
