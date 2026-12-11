@@ -42,6 +42,10 @@ function AppShell() {
     },
   });
 
+  const navigation = isPlatformAdmin
+    ? [...NAV, { to: "/admin" as const, label: "Admin", icon: ShieldCheck }]
+    : NAV;
+
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
@@ -60,7 +64,7 @@ function AppShell() {
           </Link>
 
           <nav aria-label="Principal" className="hidden flex-1 items-center justify-center gap-1 md:flex">
-            {NAV.map((item) => (
+            {navigation.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -112,9 +116,9 @@ function AppShell() {
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-22px_rgba(38,30,20,0.65)] backdrop-blur-xl md:hidden"
+        className={`fixed inset-x-0 bottom-0 z-30 grid ${isPlatformAdmin ? "grid-cols-5" : "grid-cols-4"} border-t border-border bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-22px_rgba(38,30,20,0.65)] backdrop-blur-xl md:hidden`}
       >
-        {[...NAV, { to: "/perfil", label: "Perfil", icon: UserRound }].map((item) => (
+        {[...navigation, { to: "/perfil" as const, label: "Perfil", icon: UserRound }].map((item) => (
           <Link
             key={item.to}
             to={item.to}
