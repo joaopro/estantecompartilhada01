@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Supabase client types are not yet generated for group discussions and reading lists. */
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Copy, Share2, Camera, Crown, ShieldCheck, BookOpen, Users, Info, UserRound, GraduationCap, Plus, FileText, Link2, Download, Trash2, ExternalLink, MessageCircle, ListOrdered } from "lucide-react";
