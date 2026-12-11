@@ -260,7 +260,7 @@ function FormationPage() {
             {(() => {
               const areaItems = visible.filter((item) => item.category === selectedPath.category);
               return areaItems.length ? <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
-                {areaItems.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}
+                {areaItems.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} onOpen={() => openItem(item)} />)}
               </div> : <div className="rounded-xl border border-dashed p-8 text-center"><BookOpen className="mx-auto size-7 text-muted-foreground/60" /><p className="mt-2 font-medium">Ainda não há obras nesta área.</p><p className="mt-1 text-sm text-muted-foreground">Adicione um livro à sua estante ou à lista de leitura e classifique-o nesta área.</p></div>;
             })()}
           </div>}
@@ -324,7 +324,7 @@ function ReadingCard({ item, onSave, onRemove, userId, onOpen }: { item: Reading
   return (
     <article className="flex min-w-0 gap-3 rounded-xl border border-border/80 bg-card p-3 shadow-sm">
       <div className="w-16 shrink-0 sm:w-[76px]">
-        {item.book?.cover_url ? <BookCover title={item.title} coverUrl={item.book.cover_url} /> : <div className="flex aspect-[2/3] items-center justify-center rounded-md border bg-secondary/60"><BookOpen className="size-7 text-muted-foreground/50" /></div>}
+        {item.book?.cover_url ? <button type="button" onClick={onOpen} aria-label={`Abrir detalhes de ${item.title}`} className="block w-full rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><BookCover title={item.title} coverUrl={item.book.cover_url} /></button> : <div className="flex aspect-[2/3] items-center justify-center rounded-md border bg-secondary/60"><BookOpen className="size-7 text-muted-foreground/50" /></div>}
       </div>
       <div className="min-w-0 flex-1">
         <button type="button" onClick={onOpen} className="line-clamp-2 text-left font-semibold leading-snug transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.title}</button>
