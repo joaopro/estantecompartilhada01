@@ -249,3 +249,36 @@ button, a {
   font-size: .7rem;
   font-weight: 600;
 }
+
+
+/* Cabeçalho inspirado nas iluminuras medievais: pergaminho, azul, rubrica e ouro. */
+.manuscript-header {
+  position: sticky;
+  color: oklch(0.27 0.045 52);
+  border-color: oklch(0.62 0.075 63 / 55%);
+  background:
+    radial-gradient(ellipse at 12% 50%, oklch(0.92 0.055 78 / 75%), transparent 34%),
+    radial-gradient(ellipse at 88% 45%, oklch(0.91 0.06 76 / 65%), transparent 32%),
+    linear-gradient(90deg, oklch(0.91 0.055 78), oklch(0.97 0.025 83) 48%, oklch(0.91 0.055 78));
+}
+.manuscript-header::before,
+.manuscript-header::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, oklch(0.43 0.11 255), oklch(0.65 0.12 65), oklch(0.52 0.16 30), oklch(0.43 0.11 255), transparent);
+  opacity: .8;
+}
+.manuscript-header::before { top: 0; }
+.manuscript-header::after { bottom: 0; opacity: .55; }
+.manuscript-header nav a { color: oklch(0.35 0.045 52); }
+.manuscript-header nav a:hover { background: oklch(0.83 0.07 77 / 55%); color: oklch(0.24 0.045 52); }
+.manuscript-header nav a[aria-current="page"] {
+  color: oklch(0.97 0.02 83);
+  background: oklch(0.34 0.105 255);
+  box-shadow: inset 0 0 0 1px oklch(0.78 0.11 78 / 55%), 0 2px 8px oklch(0.25 0.04 52 / 18%);
+}
+.manuscript-header button { color: oklch(0.32 0.05 52); }
