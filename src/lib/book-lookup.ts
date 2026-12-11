@@ -93,6 +93,8 @@ export async function lookupIsbn(raw: string): Promise<BookDraft | null> {
   const olAuthors = (ol?.authors ?? []).map((a) => a.name);
   const authors = (olAuthors.length > 0 ? olAuthors : (br?.authors ?? [])).join(", ");
   const olYear = ol?.publish_date?.match(/\d{4}/)?.[0] ?? "";
+  const subjects = [...(br?.subjects ?? []), ...(ol?.subjects ?? []).map((subject) => typeof subject === "string" ? subject : subject.name ?? "")].filter(Boolean);
+  const category = inferCategory(subjects);
 
   return {
     isbn,
