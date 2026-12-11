@@ -4,10 +4,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, ClipboardList, Users, ChartNoAxesCombined, LibraryBig, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { myBooksQuery, loansQuery } from "@/lib/queries";
+import { supabase } from "@/integrations/supabase/client";
+import { RouteError, RouteNotFound } from "@/components/route-states";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/perfil/estatisticas")({
   head: () => pageHead("Estatísticas — Estante", "Painel pessoal de atividade na Estante Compartilhada."),
+  errorComponent: RouteError,
+  notFoundComponent: RouteNotFound,
   component: ProfileStatisticsPage,
 });
 
@@ -19,7 +23,6 @@ function ProfileStatisticsPage() {
   const { data: groups } = useSuspenseQuery({
     queryKey: ["profile-statistics-groups", user.id],
     queryFn: async () => {
-      const { supabase } = await import("@/integrations/supabase/client");
       const { data, error } = await supabase.from("group_members").select("group_id").eq("user_id", user.id);
       if (error) throw error;
       return data ?? [];
@@ -51,7 +54,7 @@ function ProfileStatisticsPage() {
       const date = new Date(value);
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     };
-    data.books.forEach((book) => {
+    books.forEach((book) => {
       const month = monthMap.get(monthKey(book.created_at));
       if (month) month.books += 1;
     });
