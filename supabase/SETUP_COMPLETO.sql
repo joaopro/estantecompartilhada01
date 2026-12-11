@@ -1154,6 +1154,9 @@ for insert to authenticated with check (
 
 -- ============================================================
 -- Corrige a RPC ausente no painel e amplia a edição administrativa de perfis.
+-- ============================================================
+-- supabase/migrations/20261218000100_restore_admin_rpc_profile_controls.sql
+-- ============================================================
 create or replace function public.platform_admin_overview_page(
   p_page integer default 1,
   p_page_size integer default 20,
@@ -1261,7 +1264,7 @@ begin
 end;
 $$;
 revoke all on function public.platform_admin_update_profile(uuid,text,text,text) from public,anon;
-grant execute on function public.platform_admin_update_profile(uuid,text,text) to authenticated;
+grant execute on function public.platform_admin_update_profile(uuid,text,text,text) to authenticated;
 
 -- Solicita atualização imediata do cache de funções do PostgREST.
 notify pgrst, 'reload schema';
