@@ -16,7 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedEmprestimosRouteImport } from './routes/_authenticated/emprestimos'
 import { Route as AuthenticatedEstanteRouteImport } from './routes/_authenticated/estante'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
-import { Route as AuthenticatedPerfilEstatisticasRouteImport } from './routes/_authenticated/perfil.estatisticas'
+import { Route as AuthenticatedEstatisticasRouteImport } from './routes/_authenticated/estatisticas'
 import { Route as AuthenticatedGruposIndexRouteImport } from './routes/_authenticated/grupos.index'
 import { Route as AuthenticatedGruposGroupIdRouteImport } from './routes/_authenticated/grupos.$groupId'
 
@@ -50,9 +50,9 @@ const AuthenticatedEstanteRoute = AuthenticatedEstanteRouteImport.update({
   path: '/estante',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedPerfilEstatisticasRoute = AuthenticatedPerfilEstatisticasRouteImport.update({
-  id: '/perfil/estatisticas',
-  path: '/perfil/estatisticas',
+const AuthenticatedEstatisticasRoute = AuthenticatedEstatisticasRouteImport.update({
+  id: '/estatisticas',
+  path: '/estatisticas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
@@ -80,7 +80,7 @@ export interface FileRoutesByFullPath {
   '/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/estante': typeof AuthenticatedEstanteRoute
   '/perfil': typeof AuthenticatedPerfilRoute
-  '/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
+  '/estatisticas': typeof AuthenticatedEstatisticasRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos/': typeof AuthenticatedGruposIndexRoute
 }
@@ -91,7 +91,7 @@ export interface FileRoutesByTo {
   '/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/estante': typeof AuthenticatedEstanteRoute
   '/perfil': typeof AuthenticatedPerfilRoute
-  '/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
+  '/estatisticas': typeof AuthenticatedEstatisticasRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos': typeof AuthenticatedGruposIndexRoute
 }
@@ -104,7 +104,7 @@ export interface FileRoutesById {
   '/_authenticated/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/_authenticated/estante': typeof AuthenticatedEstanteRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
-  '/_authenticated/perfil/estatisticas': typeof AuthenticatedPerfilEstatisticasRoute
+  '/_authenticated/perfil/estatisticas': typeof AuthenticatedEstatisticasRoute
   '/_authenticated/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
 }
@@ -117,7 +117,7 @@ export interface FileRouteTypes {
     | '/emprestimos'
     | '/estante'
     | '/perfil'
-    | '/perfil/estatisticas'
+    | '/estatisticas'
     | '/grupos/$groupId'
     | '/grupos/'
   fileRoutesByTo: FileRoutesByTo
@@ -128,7 +128,7 @@ export interface FileRouteTypes {
     | '/emprestimos'
     | '/estante'
     | '/perfil'
-    | '/perfil/estatisticas'
+    | '/estatisticas'
     | '/grupos/$groupId'
     | '/grupos'
   id:
@@ -205,9 +205,9 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/perfil/estatisticas': {
       id: '/_authenticated/perfil/estatisticas'
-      path: '/perfil/estatisticas'
-      fullPath: '/perfil/estatisticas'
-      preLoaderRoute: typeof AuthenticatedPerfilEstatisticasRouteImport
+      path: '/estatisticas'
+      fullPath: '/estatisticas'
+      preLoaderRoute: typeof AuthenticatedEstatisticasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/grupos/': {
@@ -231,7 +231,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEmprestimosRoute: typeof AuthenticatedEmprestimosRoute
   AuthenticatedEstanteRoute: typeof AuthenticatedEstanteRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
-  AuthenticatedPerfilEstatisticasRoute: typeof AuthenticatedPerfilEstatisticasRoute
+  AuthenticatedEstatisticasRoute: typeof AuthenticatedEstatisticasRoute
   AuthenticatedGruposGroupIdRoute: typeof AuthenticatedGruposGroupIdRoute
   AuthenticatedGruposIndexRoute: typeof AuthenticatedGruposIndexRoute
 }
@@ -240,7 +240,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEmprestimosRoute: AuthenticatedEmprestimosRoute,
   AuthenticatedEstanteRoute: AuthenticatedEstanteRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
-  AuthenticatedPerfilEstatisticasRoute: AuthenticatedPerfilEstatisticasRoute,
+  AuthenticatedEstatisticasRoute: AuthenticatedEstatisticasRoute,
   AuthenticatedGruposGroupIdRoute: AuthenticatedGruposGroupIdRoute,
   AuthenticatedGruposIndexRoute: AuthenticatedGruposIndexRoute,
 }
