@@ -326,6 +326,7 @@ export type Database = {
       platform_admin_action: { Args: { p_action: string; p_id: string; p_payload?: Json }; Returns: Json }
       request_loan_extension: { Args: { p_loan_id: string; p_days: number; p_message?: string }; Returns: string }
       decide_loan_extension: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined }
+      generate_loan_due_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       can_manage_group: { Args: { p_group_id: string }; Returns: boolean }
       set_group_avatar: { Args: { p_group_id: string; p_avatar_url: string }; Returns: undefined }
       set_group_member_role: { Args: { p_group_id: string; p_user_id: string; p_role: string }; Returns: undefined }
