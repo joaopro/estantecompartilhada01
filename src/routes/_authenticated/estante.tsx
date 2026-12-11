@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Pencil, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { AddBookDialog } from "@/components/add-book-dialog";
@@ -41,6 +42,17 @@ function ShelfPage() {
   const { user } = Route.useRouteContext();
   const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
   const lendableCount = books.filter((b) => b.lendable).length;
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [availability, setAvailability] = useState("all");
+  const categories = useMemo(() => [...new Set(books.map((book) => book.category).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "pt-BR")), [books]);
+  const filteredBooks = useMemo(() => books.filter((book) => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    const matchesSearch = !term || `${book.title} ${book.authors} ${book.isbn}`.toLocaleLowerCase("pt-BR").includes(term);
+    const matchesCategory = category === "all" || book.category === category;
+    const matchesAvailability = availability === "all" || (availability === "lendable" && book.lendable) || (availability === "not_lendable" && !book.lendable) || (availability === "lent" && book.is_lent);
+    return matchesSearch && matchesCategory && matchesAvailability;
+  }), [books, search, category, availability]);
 
   return (
     <div>
@@ -65,11 +77,15 @@ function ShelfPage() {
           </p>
         </div>
       ) : (
-        <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-          {books.map((book) => (
-            <ShelfBook key={book.id} book={book} />
-          ))}
-        </ul>
+        <>
+          <div className="mt-6 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_190px_190px]">
+            <div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por título, autor ou ISBN…" className="pl-9" aria-label="Buscar livros na estante" /></div>
+            <select aria-label="Filtrar por categoria" value={category} onChange={(event) => setCategory(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Todas as categorias</option>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+            <select aria-label="Filtrar por disponibilidade" value={availability} onChange={(event) => setAvailability(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="all">Qualquer disponibilidade</option><option value="lendable">Posso emprestar</option><option value="not_lendable">Não empresto</option><option value="lent">Já emprestados</option></select>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">{filteredBooks.length} de {books.length} livros</p>
+          {filteredBooks.length ? <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">{filteredBooks.map((book) => <ShelfBook key={book.id} book={book} />)}</ul> : <p className="mt-8 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nenhum livro corresponde a esses filtros. Tente outra busca.</p>}
+        </>
       )}
     </div>
   );
