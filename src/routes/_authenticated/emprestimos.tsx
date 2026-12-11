@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -29,6 +29,12 @@ export const Route = createFileRoute("/_authenticated/emprestimos")({
 function LoansPage() {
   const { user } = Route.useRouteContext();
   const { data: loans } = useSuspenseQuery(loansQuery());
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void supabase.rpc("generate_loan_due_reminders").then(({ error }) => {
+      if (!error) void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+    });
+  }, [queryClient, user.id]);
   const received = loans.filter((l) => l.owner_id === user.id);
   const made = loans.filter((l) => l.borrower_id === user.id);
   const waiting = received.filter((l) => l.status === "pending").length;
