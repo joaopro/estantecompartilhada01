@@ -205,7 +205,7 @@ function ShelfBook({ book }: { book: Book }) {
                   <Label htmlFor={`category-${book.id}`}>Categoria</Label>
                   <select id={`category-${book.id}`} value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
                     <option value="">Sem categoria</option>
-                    {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
+                    {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Poesia", "Autoajuda", "Infantil", "Didático", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
