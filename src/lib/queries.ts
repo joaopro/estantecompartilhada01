@@ -15,7 +15,7 @@ export type LoanView = Loan & {
   borrowerName: string;
 };
 
-export type GroupMember = { userId: string; name: string; joinedAt: string };
+export type GroupMember = { userId: string; name: string; avatarUrl: string | null; joinedAt: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -24,13 +24,13 @@ export function displayName(name: string | null | undefined): string {
   return trimmed ? trimmed : "Alguém do grupo";
 }
 
-async function namesFor(ids: string[]): Promise<Map<string, string>> {
-  const names = new Map<string, string>();
+async function profilesFor(ids: string[]): Promise<Map<string, { name: string; avatarUrl: string | null }>> {
+  const profiles = new Map<string, { name: string; avatarUrl: string | null }>();
   if (ids.length === 0) return names;
-  const { data, error } = await supabase.from("profiles").select("id, display_name").in("id", ids);
+  const { data, error } = await supabase.from("profiles").select("id, display_name, avatar_url").in("id", ids);
   if (error) throw error;
-  for (const p of data) names.set(p.id, p.display_name);
-  return names;
+  for (const p of data) profiles.set(p.id, { name: p.display_name, avatarUrl: p.avatar_url });
+  return profiles;
 }
 
 export const profileQuery = (userId: string) =>
@@ -98,10 +98,11 @@ export const groupQuery = (groupId: string) =>
       if (membersError) throw membersError;
 
       const ids = memberRows.map((m) => m.user_id);
-      const names = await namesFor(ids);
+      const profiles = await profilesFor(ids);
       const members: GroupMember[] = memberRows.map((m) => ({
         userId: m.user_id,
-        name: displayName(names.get(m.user_id)),
+        name: displayName(profiles.get(m.user_id)?.name),
+        avatarUrl: profiles.get(m.user_id)?.avatarUrl ?? null,
         joinedAt: m.joined_at,
       }));
 
@@ -133,9 +134,9 @@ export const loansQuery = () =>
 
       const bookIds = [...new Set(loans.map((l) => l.book_id))];
       const userIds = [...new Set(loans.flatMap((l) => [l.owner_id, l.borrower_id]))];
-      const [booksRes, names] = await Promise.all([
+      const [booksRes, profiles] = await Promise.all([
         supabase.from("books").select("id, title, authors, cover_url").in("id", bookIds),
-        namesFor(userIds),
+        profilesFor(userIds),
       ]);
       if (booksRes.error) throw booksRes.error;
       const books = new Map(booksRes.data.map((b) => [b.id, b]));
@@ -143,8 +144,8 @@ export const loansQuery = () =>
       return loans.map((l) => ({
         ...l,
         book: books.get(l.book_id) ?? null,
-        ownerName: displayName(names.get(l.owner_id)),
-        borrowerName: displayName(names.get(l.borrower_id)),
+        ownerName: displayName(profiles.get(l.owner_id)?.name),
+        borrowerName: displayName(profiles.get(l.borrower_id)?.name),
       }));
     },
   });
