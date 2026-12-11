@@ -50,9 +50,9 @@ const CATEGORY_RULES: Array<{ category: string; terms: string[] }> = [
 ];
 
 function inferCategory(subjects: string[]): string | null {
-  const normalized = subjects.join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const normalized = subjects.join(" ").toLocaleLowerCase("pt-BR");
   for (const rule of CATEGORY_RULES) {
-    if (rule.terms.some((term) => normalized.includes(term.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR")))) {
+    if (rule.terms.some((term) => normalized.includes(term.toLocaleLowerCase("pt-BR")))) {
       return rule.category;
     }
   }
