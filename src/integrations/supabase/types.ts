@@ -27,6 +27,7 @@ export type Database = {
           owner_id: string
           published_year: string
           publisher: string
+          reading_duration: string | null
           title: string
         }
         ComputedFields: never
@@ -42,6 +43,7 @@ export type Database = {
           owner_id: string
           published_year?: string
           publisher?: string
+          reading_duration?: string | null
           title: string
         }
         Update: {
@@ -56,6 +58,7 @@ export type Database = {
           owner_id?: string
           published_year?: string
           publisher?: string
+          reading_duration?: string | null
           title?: string
         }
         Relationships: [
