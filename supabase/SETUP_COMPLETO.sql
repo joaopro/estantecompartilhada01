@@ -1128,7 +1128,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists validate_group_discussion_parent_before_insert on public.group_book_discussions;
 create trigger validate_group_discussion_parent_before_insert
 before insert on public.group_book_discussions
