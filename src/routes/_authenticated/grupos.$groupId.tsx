@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Copy, Share2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { BookCover } from "@/components/book-cover";
@@ -47,18 +47,16 @@ function GroupPage() {
     loans.filter((l) => l.borrower_id === user.id && l.status === "pending").map((l) => l.book_id),
   );
   const othersBooks = books.filter((b) => b.owner_id !== user.id);
-  const filteredBooks = useMemo(() => {
+  const filteredBooks = othersBooks.filter((book) => {
     const term = bookSearch.trim().toLocaleLowerCase("pt-BR");
-    return othersBooks.filter((book) => {
-      const matchesSearch =
-        !term ||
-        book.title.toLocaleLowerCase("pt-BR").includes(term) ||
-        book.authors.toLocaleLowerCase("pt-BR").includes(term) ||
-        nameOf(book.owner_id).toLocaleLowerCase("pt-BR").includes(term);
-      const matchesAvailability = !availableOnly || (book.lendable && !book.is_lent);
-      return matchesSearch && matchesAvailability;
-    });
-  }, [othersBooks, bookSearch, availableOnly, members]);
+    const matchesSearch =
+      !term ||
+      book.title.toLocaleLowerCase("pt-BR").includes(term) ||
+      book.authors.toLocaleLowerCase("pt-BR").includes(term) ||
+      nameOf(book.owner_id).toLocaleLowerCase("pt-BR").includes(term);
+    const matchesAvailability = !availableOnly || (book.lendable && !book.is_lent);
+    return matchesSearch && matchesAvailability;
+  });
 
   const leave = useMutation({
     mutationFn: async () => {
