@@ -110,6 +110,8 @@ function ProfilePage() {
   const [phoneCountry, setPhoneCountry] = useState(initialPhone.countryCode);
   const [phoneNational, setPhoneNational] = useState(initialPhone.national);
   const whatsapp = formatNationalPhone(phoneNational, phoneCountry);
+  const phoneAreaCode = phoneCountry === "BR" ? phoneNational.slice(0, 2) : "";
+  const phoneLocalNumber = phoneCountry === "BR" ? phoneNational.slice(2) : phoneNational;
   const selectedCountry = PHONE_COUNTRIES.find((country) => country.code === phoneCountry) ?? PHONE_COUNTRIES[0];
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
   const [avatarEditLoading, setAvatarEditLoading] = useState(false);
@@ -186,7 +188,7 @@ function ProfilePage() {
     mutationFn: async () => {
       const { data: files, error: listError } = await supabase.storage.from("avatars").list(user.id);
       if (listError) throw listError;
-      const paths = (files ?? []).filter((file) => file.name.startsWith("avatar."))
+      const paths = (files ?? []).filter((file) => file.name.startsWith("avatar.") || file.name.startsWith("avatar-source."))
         .map((file) => `${user.id}/${file.name}`);
       if (paths.length) {
         const { error } = await supabase.storage.from("avatars").remove(paths);
@@ -314,7 +316,10 @@ function ProfilePage() {
                 {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name}</option>)}
               </select>
               <div className="flex h-10 items-center rounded-md border border-input bg-muted/50 px-3 text-sm font-semibold text-muted-foreground" aria-label={`Código internacional +${selectedCountry.dial}`}>+{selectedCountry.dial}</div>
-              <div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\D/g, ""))} placeholder={phoneCountry === "BR" ? "(43) 99999-9999" : "DDD e número"} maxLength={24} inputMode="tel" /></div>
+              {phoneCountry === "BR" ? <>
+                <div className="space-y-1"><Label htmlFor="profile-phone-ddd" className="text-xs">DDD</Label><Input id="profile-phone-ddd" value={phoneAreaCode} onChange={(e) => setPhoneNational((e.target.value.replace(/\D/g, "").slice(0, 2)) + phoneLocalNumber)} placeholder="43" maxLength={2} inputMode="numeric" /></div>
+                <div className="space-y-1"><Label htmlFor="profile-whatsapp" className="text-xs">Número</Label><div className="relative"><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={formatNationalPhone(phoneLocalNumber, "BR").replace(/^\(\d{0,2}\)\s*/, "")} onChange={(e) => setPhoneNational(phoneAreaCode + e.target.value.replace(/\D/g, "").slice(0, 9))} placeholder="99999-9999" maxLength={10} inputMode="tel" /></div></div>
+              </> : <div className="relative sm:col-span-1"><Label htmlFor="profile-whatsapp" className="sr-only">Número com DDD ou código de área</Label><Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="profile-whatsapp" className="pl-9" value={whatsapp} onChange={(e) => setPhoneNational(e.target.value.replace(/\D/g, ""))} placeholder="Número de telefone" maxLength={24} inputMode="tel" /></div>}
             </div>
             <p className="text-xs text-muted-foreground">Selecione o país, confira o código internacional e informe o DDD junto com o número. O formato é ajustado automaticamente.</p>
           </div>
