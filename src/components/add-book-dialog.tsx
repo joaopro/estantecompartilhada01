@@ -68,7 +68,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
     if (found) {
       setDraft(found);
       setCategory(found.category ?? "");
-      if (found.category) setHint(`Categoria sugerida automaticamente pelo catálogo: ${found.category}. Você pode alterá-la.`);
+      setHint(found.category ? `Categoria sugerida automaticamente pelo catálogo: ${found.category}. Você pode alterá-la.` : "O catálogo encontrou o livro, mas não informou assuntos suficientes para sugerir uma categoria. Escolha manualmente.");
     } else {
       setDraft({ ...EMPTY, isbn });
       setCategory("");
