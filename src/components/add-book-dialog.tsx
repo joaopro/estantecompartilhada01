@@ -42,6 +42,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
   const [hint, setHint] = useState<string | null>(null);
   const [lendable, setLendable] = useState(true);
   const [category, setCategory] = useState("");
+  const [readingDuration, setReadingDuration] = useState("");
 
   function reset() {
     setCode("");
@@ -51,6 +52,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
     setHint(null);
     setLendable(true);
     setCategory("");
+    setReadingDuration("");
   }
 
   async function search(raw: string) {
@@ -88,6 +90,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
         cover_url: book.cover_url,
         lendable,
         category: category || null,
+        reading_duration: readingDuration || null,
       });
       if (error) throw error;
     },
@@ -232,6 +235,43 @@ export function AddBookDialog({ userId }: { userId: string }) {
                 <option value="">Sem categoria</option>
                 {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Poesia", "Autoajuda", "Infantil", "Didático", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
+            </div>
+            <div className="space-y-2">
+              <div>
+                <Label>Quanto tempo você levou para ler?</Label>
+                <p className="mt-1 text-xs text-muted-foreground">Escolha uma faixa aproximada. É opcional.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {[
+                  ["under_day", "Até 1 dia"],
+                  ["1_3_days", "2 a 3 dias"],
+                  ["4_7_days", "4 a 7 dias"],
+                  ["1_2_weeks", "1 a 2 semanas"],
+                  ["3_4_weeks", "3 a 4 semanas"],
+                  ["over_month", "Mais de um mês"],
+                ].map(([value, label]) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="sm"
+                    variant={readingDuration === value ? "secondary" : "outline"}
+                    aria-pressed={readingDuration === value}
+                    className={readingDuration === value ? "border-primary" : ""}
+                    onClick={() => setReadingDuration(readingDuration === value ? "" : value)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              {readingDuration && (
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+                  onClick={() => setReadingDuration("")}
+                >
+                  Limpar escolha
+                </button>
+              )}
             </div>
             <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
               <Label htmlFor="book-lendable" className="font-normal">
