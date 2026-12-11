@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedEmprestimosRouteImport } from './routes/_authenticated/emprestimos'
 import { Route as AuthenticatedEstanteRouteImport } from './routes/_authenticated/estante'
 import { Route as AuthenticatedFormacaoRouteImport } from './routes/_authenticated/formacao'
+import { Route as AuthenticatedFormacaoItemKeyRouteImport } from './routes/_authenticated/formacao.$itemKey'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedGruposIndexRouteImport } from './routes/_authenticated/grupos.index'
 import { Route as AuthenticatedGruposGroupIdRouteImport } from './routes/_authenticated/grupos.$groupId'
@@ -55,6 +56,11 @@ const AuthenticatedFormacaoRoute = AuthenticatedFormacaoRouteImport.update({
   path: '/formacao',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFormacaoItemKeyRoute = AuthenticatedFormacaoItemKeyRouteImport.update({
+  id: '/formacao/$itemKey',
+  path: '/formacao/$itemKey',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/estante': typeof AuthenticatedEstanteRoute
   '/formacao': typeof AuthenticatedFormacaoRoute
+  '/formacao/$itemKey': typeof AuthenticatedFormacaoItemKeyRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos/': typeof AuthenticatedGruposIndexRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/estante': typeof AuthenticatedEstanteRoute
   '/formacao': typeof AuthenticatedFormacaoRoute
+  '/formacao/$itemKey': typeof AuthenticatedFormacaoItemKeyRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos': typeof AuthenticatedGruposIndexRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/_authenticated/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/_authenticated/estante': typeof AuthenticatedEstanteRoute
   '/_authenticated/formacao': typeof AuthenticatedFormacaoRoute
+  '/_authenticated/formacao/$itemKey': typeof AuthenticatedFormacaoItemKeyRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/emprestimos'
     | '/estante'
     | '/formacao'
+    | '/formacao/$itemKey'
     | '/perfil'
     | '/grupos/$groupId'
     | '/grupos/'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/emprestimos'
     | '/estante'
     | '/formacao'
+    | '/formacao/$itemKey'
     | '/perfil'
     | '/grupos/$groupId'
     | '/grupos'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/_authenticated/emprestimos'
     | '/_authenticated/estante'
     | '/_authenticated/formacao'
+    | '/_authenticated/formacao/$itemKey'
     | '/_authenticated/perfil'
     | '/_authenticated/grupos/$groupId'
     | '/_authenticated/grupos/'
@@ -203,7 +215,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEstanteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/perfil': {
+    '/_authenticated/formacao/$itemKey': {
+      id: '/_authenticated/formacao/$itemKey'
+      path: '/formacao/$itemKey'
+      fullPath: '/formacao/$itemKey'
+      preLoaderRoute: typeof AuthenticatedFormacaoItemKeyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/perfil':
       id: '/_authenticated/perfil'
       path: '/perfil'
       fullPath: '/perfil'
@@ -231,6 +250,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEmprestimosRoute: typeof AuthenticatedEmprestimosRoute
   AuthenticatedEstanteRoute: typeof AuthenticatedEstanteRoute
   AuthenticatedFormacaoRoute: typeof AuthenticatedFormacaoRoute
+  AuthenticatedFormacaoItemKeyRoute: typeof AuthenticatedFormacaoItemKeyRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedGruposGroupIdRoute: typeof AuthenticatedGruposGroupIdRoute
   AuthenticatedGruposIndexRoute: typeof AuthenticatedGruposIndexRoute
@@ -240,6 +260,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEmprestimosRoute: AuthenticatedEmprestimosRoute,
   AuthenticatedEstanteRoute: AuthenticatedEstanteRoute,
   AuthenticatedFormacaoRoute: AuthenticatedFormacaoRoute,
+  AuthenticatedFormacaoItemKeyRoute: AuthenticatedFormacaoItemKeyRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedGruposGroupIdRoute: AuthenticatedGruposGroupIdRoute,
   AuthenticatedGruposIndexRoute: AuthenticatedGruposIndexRoute,
