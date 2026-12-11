@@ -311,7 +311,7 @@ function ProfilePage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="profile-whatsapp">WhatsApp</Label>
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)]">
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_76px_minmax(0,1.2fr)]">
               <select aria-label="País do telefone" value={phoneCountry} onChange={(e) => { setPhoneCountry(e.target.value); setPhoneNational(""); }} className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
                 {PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.flag} {country.name}</option>)}
               </select>
