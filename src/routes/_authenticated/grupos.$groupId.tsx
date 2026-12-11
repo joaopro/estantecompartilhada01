@@ -312,13 +312,14 @@ function GroupPage() {
         </div>
       </section>
 
-      <div className="mt-6 flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Seções do grupo">
-        {tabs.map((tab) => (
-          <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={"inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors " + (activeTab === tab.id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
-            <tab.icon className="size-4" /> {tab.label}
-            {tab.id === "membros" && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{members.length}</span>}
-          </button>
-        ))}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Seção do grupo</p>
+          <p className="mt-1 text-sm text-foreground">{tabs.find((tab) => tab.id === activeTab)?.label ?? "Biblioteca"}</p>
+        </div>
+        <select aria-label="Escolher seção do grupo" value={activeTab} onChange={(event) => setActiveTab(event.target.value)} className="h-10 min-w-52 rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
+          {tabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}{tab.id === "membros" ? ` (${members.length})` : ""}</option>)}
+        </select>
       </div>
 
       {activeTab === "biblioteca" && (
