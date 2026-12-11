@@ -107,14 +107,15 @@ function LoanCard({loan,role}:{loan:LoanView;role:LoanRole}) {
   const title=loan.book?.title??"Livro removido";
   const actions=allowedActions(loan.status,role);
   const active=loan.status==="pending"||loan.status==="approved";
+  const overdue=loan.status==="approved" && Boolean(loan.due_date) && loan.due_date! < new Date().toISOString().slice(0,10);
   const latest=extensions[0];
   return <li className="grid grid-cols-[4rem_minmax(0,1fr)] gap-4 rounded-xl border bg-card p-4">
     <BookCover title={title} coverUrl={loan.book?.cover_url??null}/>
     <div className="min-w-0">
-      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="min-w-0 font-sans text-base font-semibold leading-snug">{title}</h2><Badge variant={active?"default":"outline"} className={loan.status==="approved"?"bg-ember text-ember-foreground":undefined}>{statusLabel(loan.status)}</Badge></div>
+      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="min-w-0 font-sans text-base font-semibold leading-snug">{title}</h2><Badge variant={overdue?"destructive":active?"default":"outline"} className={!overdue&&loan.status==="approved"?"bg-ember text-ember-foreground":undefined}>{overdue?"Em atraso":statusLabel(loan.status)}</Badge></div>
       <p className="mt-0.5 text-sm text-muted-foreground">{role==="owner"? `Pedido por ${loan.borrowerName}`:`De ${loan.ownerName}`} · {formatDate(loan.requested_at)}</p>
       <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
-        <dt className="text-muted-foreground">Prazo</dt><dd>{loan.days} {loan.days===1?"dia":"dias"}{loan.due_date&&loan.status==="approved"&&` · devolver até ${formatDate(loan.due_date)}`}{loan.returned_at&&` · devolvido em ${formatDate(loan.returned_at)}`}</dd>
+        <dt className="text-muted-foreground">Prazo</dt><dd className={overdue?"font-semibold text-destructive":""}>{loan.days} {loan.days===1?"dia":"dias"}{loan.due_date&&loan.status==="approved"&&` · ${overdue?"vencido em":"devolver até"} ${formatDate(loan.due_date)}`}{loan.returned_at&&` · devolvido em ${formatDate(loan.returned_at)}`}</dd>
         <dt className="text-muted-foreground">Para quê</dt><dd className="break-words">{loan.purpose}</dd>
         <dt className="text-muted-foreground">Combinado</dt><dd>Concordou em cuidar e repor se perder ou danificar</dd>
       </dl>
