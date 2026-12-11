@@ -106,7 +106,7 @@ begin
 end;
 $$;
 revoke all on function public.platform_admin_update_profile(uuid,text,text,text) from public,anon;
-grant execute on function public.platform_admin_update_profile(uuid,text,text) to authenticated;
+grant execute on function public.platform_admin_update_profile(uuid,text,text,text) to authenticated;
 
 -- Solicita atualização imediata do cache de funções do PostgREST.
 notify pgrst, 'reload schema';
