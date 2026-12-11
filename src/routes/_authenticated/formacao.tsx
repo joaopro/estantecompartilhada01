@@ -35,7 +35,8 @@ type Entry = {
   created_at: string;
 };
 
-const STATUS_LABEL: Record<Status, string> = {\n  not_started: "Ainda não comecei",
+const STATUS_LABEL: Record<Status, string> = {
+  not_started: "Ainda não comecei",
   wishlist: "Quero ler",
   reading: "Em leitura",
   completed: "Concluído",
@@ -66,6 +67,7 @@ function FormationPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [selectedPath, setSelectedPath] = useState<(typeof PATHS)[number] | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newAuthors, setNewAuthors] = useState("");
@@ -165,7 +167,7 @@ function FormationPage() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {PATHS.map((path, index) => (
-            <button key={path.title} type="button" onClick={() => { setCategoryFilter(categoryFilter === path.category ? "all" : path.category); document.getElementById("meu-percurso")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+            <button key={path.title} type="button" onClick={() => setSelectedPath(path)}
               className={`group rounded-xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-book ${categoryFilter === path.category ? "border-primary ring-1 ring-primary/25" : "border-border/80"}`}>
               <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[0.18em] text-ember">{String(index + 1).padStart(2, "0")} · {path.eyebrow}</span><ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1" /></div>
               <h3 className="mt-3 text-lg font-semibold">{path.title}</h3>
@@ -203,6 +205,25 @@ function FormationPage() {
         <div className="flex items-start gap-3"><div className="rounded-lg bg-primary/10 p-2 text-primary"><Sparkles className="size-5" /></div><div><h2 className="font-display text-xl">Uma regra para o estudo</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">Separe sempre a fonte da interpretação: um documento do Magistério não é a mesma coisa que um comentário teológico; uma obra de um santo não é automaticamente um documento oficial; e uma opinião particular deve ser reconhecida como tal. Essa distinção torna a leitura mais honesta e intelectualmente rigorosa.</p></div></div>
       </section>
 
+      <Dialog open={Boolean(selectedPath)} onOpenChange={(open) => { if (!open) setSelectedPath(null); }}>
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">{selectedPath?.title}</DialogTitle>
+            <DialogDescription>{selectedPath?.description}</DialogDescription>
+          </DialogHeader>
+          {selectedPath && <div className="space-y-4">
+            <p className="rounded-lg border bg-secondary/35 p-3 text-sm leading-relaxed"><strong>Critério de leitura:</strong> {selectedPath.note}</p>
+            {(() => {
+              const areaItems = visible.filter((item) => item.category === selectedPath.category);
+              return areaItems.length ? <div className="grid gap-3 sm:grid-cols-2">
+                {areaItems.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}
+              </div> : <div className="rounded-xl border border-dashed p-8 text-center"><BookOpen className="mx-auto size-7 text-muted-foreground/60" /><p className="mt-2 font-medium">Ainda não há obras nesta área.</p><p className="mt-1 text-sm text-muted-foreground">Adicione um livro à sua estante ou à lista de leitura e classifique-o nesta área.</p></div>;
+            })()}
+          </div>}
+          <DialogFooter><Button variant="outline" onClick={() => setSelectedPath(null)}>Fechar</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Adicionar obra à lista</DialogTitle><DialogDescription>Inclua livros que deseja ler, mesmo que ainda não façam parte da sua estante física.</DialogDescription></DialogHeader>
@@ -227,7 +248,21 @@ function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; on
   const [idea, setIdea] = useState("");
   const [teachings, setTeachings] = useState("");
   const [questions, setQuestions] = useState("");
-  const [response, setResponse] = useState("");\n  const queryClient = useQueryClient();\n  const { data: savedWisdom } = useQuery({\n    queryKey: ["wisdom-entry", userId, item.book?.id],\n    enabled: wisdomOpen && Boolean(item.book),\n    queryFn: async () => {\n      const { data, error } = await (supabase as any).from("wisdom_entries").select("*").eq("user_id", userId).eq("book_id", item.book!.id).maybeSingle();\n      if (error) throw error;\n      return data as { central_idea: string; teachings: string; questions: string; personal_response: string } | null;\n    },\n  });\n  useEffect(() => {\n    if (savedWisdom) { setIdea(savedWisdom.central_idea); setTeachings(savedWisdom.teachings); setQuestions(savedWisdom.questions); setResponse(savedWisdom.personal_response); }\n    else if (wisdomOpen) { setIdea(""); setTeachings(""); setQuestions(""); setResponse(""); }\n  }, [savedWisdom, wisdomOpen]);
+  const [response, setResponse] = useState("");
+  const queryClient = useQueryClient();
+  const { data: savedWisdom } = useQuery({
+    queryKey: ["wisdom-entry", userId, item.book?.id],
+    enabled: wisdomOpen && Boolean(item.book),
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("wisdom_entries").select("*").eq("user_id", userId).eq("book_id", item.book!.id).maybeSingle();
+      if (error) throw error;
+      return data as { central_idea: string; teachings: string; questions: string; personal_response: string } | null;
+    },
+  });
+  useEffect(() => {
+    if (savedWisdom) { setIdea(savedWisdom.central_idea); setTeachings(savedWisdom.teachings); setQuestions(savedWisdom.questions); setResponse(savedWisdom.personal_response); }
+    else if (wisdomOpen) { setIdea(""); setTeachings(""); setQuestions(""); setResponse(""); }
+  }, [savedWisdom, wisdomOpen]);
 
   const saveWisdom = useMutation({
     mutationFn: async () => {
