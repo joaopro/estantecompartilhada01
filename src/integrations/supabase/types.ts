@@ -32,6 +32,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           authors?: string
+          category?: string | null
           cover_url?: string | null
           created_at?: string
           id?: string
@@ -45,6 +46,7 @@ export type Database = {
         }
         Update: {
           authors?: string
+          category?: string | null
           cover_url?: string | null
           created_at?: string
           id?: string
