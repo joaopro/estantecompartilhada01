@@ -27,7 +27,7 @@ const NAV = [
   { to: "/estante", label: "Minha estante", icon: BookOpen },
   { to: "/grupos", label: "Grupos", icon: Users },
   { to: "/emprestimos", label: "Empréstimos", icon: ClipboardList },
-  { to: "/estatisticas", label: "Estatísticas", icon: BarChart3 },
+
 ] as const;
 
 function AppShell() {
