@@ -33,8 +33,8 @@ export function Logo({ className }: { className?: string }) {
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark className="size-10 sm:size-11" />
       <span className="flex flex-col leading-[.9]">
-        <span className="font-manuscript text-[1.55rem] tracking-wide text-[#243F76] sm:text-[1.8rem]">Estante</span>
-        <span className="mt-1.5 font-manuscript text-[.9rem] tracking-[.12em] text-[#9C3F32] sm:text-[1rem]">Compartilhada</span>
+        <span className="font-display text-[1.55rem] tracking-wide text-[#243F76] sm:text-[1.8rem]">Estante</span>
+        <span className="mt-1.5 font-display text-[.9rem] tracking-[.12em] text-[#9C3F32] sm:text-[1rem]">Compartilhada</span>
       </span>
     </span>
   );
