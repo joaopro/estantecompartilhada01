@@ -131,17 +131,20 @@ export type Database = {
           group_id: string
           joined_at: string
           user_id: string
+          role: string
         }
         ComputedFields: never
         Insert: {
           group_id: string
           joined_at?: string
           user_id: string
+          role?: string
         }
         Update: {
           group_id?: string
           joined_at?: string
           user_id?: string
+          role?: string
         }
         Relationships: [
           {
@@ -168,6 +171,7 @@ export type Database = {
           id: string
           invite_code: string
           name: string
+          avatar_url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -177,6 +181,7 @@ export type Database = {
           id?: string
           invite_code?: string
           name: string
+          avatar_url?: string | null
         }
         Update: {
           created_at?: string
@@ -185,6 +190,7 @@ export type Database = {
           id?: string
           invite_code?: string
           name?: string
+          avatar_url?: string | null
         }
         Relationships: [
           {
@@ -303,6 +309,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_manage_group: { Args: { p_group_id: string }; Returns: boolean }
+      set_group_member_role: { Args: { p_group_id: string; p_user_id: string; p_role: string }; Returns: undefined }
+      remove_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined }
       create_group: {
         Args: { p_description?: string; p_name: string }
         Returns: string
