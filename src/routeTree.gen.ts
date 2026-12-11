@@ -90,6 +90,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/estante': typeof AuthenticatedEstanteRoute
+  '/formacao': typeof AuthenticatedFormacaoRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos': typeof AuthenticatedGruposIndexRoute
@@ -126,6 +127,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/emprestimos'
     | '/estante'
+    | '/formacao'
     | '/perfil'
     | '/grupos/$groupId'
     | '/grupos'
