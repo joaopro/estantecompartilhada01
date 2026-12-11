@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
-import { BookOpen, ClipboardList, LogOut, UserRound, Users } from "lucide-react";
+import { BookOpen, ClipboardList, LogOut, UserRound, Users, ShieldCheck } from "lucide-react";
 
 import { Logo, LogoMark } from "@/components/logo";
 import { NotificationBell } from "@/components/notification-bell";
@@ -33,6 +33,14 @@ function AppShell() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: profile } = useQuery(profileQuery(user.id));
+  const { data: isPlatformAdmin } = useQuery({
+    queryKey: ["platform-admin-role", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("platform_admins").select("user_id").maybeSingle();
+      if (error) throw error;
+      return Boolean(data);
+    },
+  });
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
