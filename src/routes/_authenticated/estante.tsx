@@ -83,6 +83,7 @@ function ShelfBook({ book }: { book: Book }) {
   const [publisher, setPublisher] = useState(book.publisher);
   const [year, setYear] = useState(book.published_year);
   const [isbn, setIsbn] = useState(book.isbn);
+  const [category, setCategory] = useState(book.category ?? "");
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ["books"] });
@@ -151,6 +152,7 @@ function ShelfBook({ book }: { book: Book }) {
         {book.title}
       </h2>
       <p className="line-clamp-1 text-xs text-muted-foreground">{book.authors || "Autor não informado"}</p>
+      {book.category && <Badge variant="secondary" className="mt-1 w-fit">{book.category}</Badge>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Switch
@@ -172,6 +174,7 @@ function ShelfBook({ book }: { book: Book }) {
               setPublisher(book.publisher);
               setYear(book.published_year);
               setIsbn(book.isbn);
+              setCategory(book.category ?? "");
             }
           }}>
             <DialogTrigger asChild>
@@ -196,6 +199,13 @@ function ShelfBook({ book }: { book: Book }) {
                 <div className="space-y-1.5">
                   <Label htmlFor={`publisher-${book.id}`}>Editora</Label>
                   <Input id={`publisher-${book.id}`} value={publisher} onChange={(e) => setPublisher(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`category-${book.id}`}>Categoria</Label>
+                  <select id={`category-${book.id}`} value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="">Sem categoria</option>
+                    {["Fantasia", "Ficção científica", "Romance", "História", "Filosofia", "Religião", "Biografia", "Literatura clássica", "Suspense", "Outros"].map((item) => <option key={item} value={item}>{item}</option>)}
+                  </select>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
