@@ -63,7 +63,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-card/90 shadow-[0_5px_24px_-20px_rgba(38,30,20,0.55)] backdrop-blur-xl">
+      <header className="manuscript-header sticky top-0 z-30 border-b shadow-[0_5px_24px_-20px_rgba(38,30,20,0.55)] backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-3 sm:px-5 lg:px-7">
           <Link to="/estante" aria-label="Estante, minha estante" className="shrink-0">
             <span className="hidden sm:inline-flex"><Logo className="[&>svg]:size-7 [&>span]:text-lg" /></span>
