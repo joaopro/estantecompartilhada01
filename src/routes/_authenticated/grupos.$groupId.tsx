@@ -359,9 +359,9 @@ function GroupPage() {
       </Link>
 
       <section className="relative mt-4 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_14px_34px_-24px_rgba(38,30,20,0.55)]">
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-primary/15 via-secondary/60 to-amber-700/10" />
-        <div className="relative grid grid-cols-1 items-center gap-4 p-5 sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:gap-5 sm:p-7">
-          <div className="relative shrink-0">
+        <div className="absolute inset-x-0 top-0 h-16 sm:h-20 bg-gradient-to-r from-primary/15 via-secondary/60 to-amber-700/10" />
+        <div className="relative grid grid-cols-1 items-start gap-4 p-5 sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:gap-5 sm:p-7">
+          <div className="relative shrink-0 self-start">
             <Avatar className="size-24 rounded-2xl border-4 border-card shadow-md sm:size-28">
               <AvatarImage src={group.avatar_url ?? undefined} alt={"Imagem de " + group.name} />
               <AvatarFallback className="rounded-2xl bg-primary/10 text-primary"><Users className="size-10" /></AvatarFallback>
@@ -375,7 +375,7 @@ function GroupPage() {
               </>
             )}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pt-0.5 sm:pt-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="break-words font-display text-3xl font-semibold tracking-tight sm:text-4xl">{group.name}</h1>
               {isCreator && <Badge variant="secondary" className="gap-1"><Crown className="size-3" /> Criador</Badge>}
