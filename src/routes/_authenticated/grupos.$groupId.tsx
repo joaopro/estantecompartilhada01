@@ -116,7 +116,7 @@ function GroupPage() {
     const { error: uploadError } = await supabase.storage.from("group-avatars").upload(path, file, { upsert: true, contentType: file.type });
     if (uploadError) return toast.error(friendlyError(uploadError));
     const { data: publicData } = supabase.storage.from("group-avatars").getPublicUrl(path);
-    const { error } = await supabase.from("groups").update({ avatar_url: publicData.publicUrl + "?v=" + Date.now() }).eq("id", groupId);
+    const { error } = await supabase.rpc("set_group_avatar", { p_group_id: groupId, p_avatar_url: publicData.publicUrl + "?v=" + Date.now() });
     if (error) return toast.error(friendlyError(error));
     await queryClient.invalidateQueries({ queryKey: ["group", groupId] });
     await queryClient.invalidateQueries({ queryKey: ["groups"] });
