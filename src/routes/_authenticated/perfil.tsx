@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Camera, UserRound } from "lucide-react";
+import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -28,6 +28,7 @@ function ProfilePage() {
   const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
   const queryClient = useQueryClient();
   const [name, setName] = useState(profile?.display_name ?? "");
+  const [passwordEmailSent, setPasswordEmailSent] = useState(false);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -42,6 +43,20 @@ function ProfilePage() {
     onError: (e) => toast.error(friendlyError(e)),
   });
 
+  const sendPasswordReset = useMutation({
+    mutationFn: async () => {
+      if (!user.email) throw new Error("Esta conta não possui um e-mail associado.");
+      const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: window.location.origin + "/reset-password",
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setPasswordEmailSent(true);
+      toast.success("Enviamos o link de verificação para o seu e-mail.");
+    },
+    onError: (e) => toast.error(friendlyError(e)),
+  });
   const uploadAvatar = useMutation({
     mutationFn: async (file: File) => {
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -170,6 +185,22 @@ function ProfilePage() {
           </div>
           <Button type="submit" disabled={save.isPending}>{save.isPending ? "Salvando…" : "Salvar alterações"}</Button>
         </form>
+
+        <section className="mt-7 border-t border-border/70 pt-6">
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><LockKeyhole className="size-5" /></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-xl font-semibold">Segurança da conta</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Para alterar sua senha, enviaremos um link de verificação ao e-mail da sua conta. Só será possível cadastrar a nova senha depois de confirmar o acesso por esse e-mail.</p>
+              <div className="mt-3 flex items-center gap-2 rounded-lg bg-background/70 px-3 py-2 text-sm text-muted-foreground"><MailCheck className="size-4 shrink-0" /><span className="truncate">{user.email}</span></div>
+              {passwordEmailSent && <p role="status" className="mt-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-foreground">Link enviado. Confira sua caixa de entrada e também a pasta de spam. O link abrirá a tela para cadastrar uma nova senha.</p>}
+              <Button type="button" variant="outline" className="mt-4" disabled={sendPasswordReset.isPending || !user.email} onClick={() => sendPasswordReset.mutate()}>
+                <MailCheck className="size-4" />
+                {sendPasswordReset.isPending ? "Enviando e-mail…" : passwordEmailSent ? "Enviar outro link" : "Alterar senha por e-mail"}
+              </Button>
+            </div>
+          </div>
+        </section>
       </section>
     </div>
   );
