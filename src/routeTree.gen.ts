@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedEmprestimosRouteImport } from './routes/_authenticated/emprestimos'
 import { Route as AuthenticatedEstanteRouteImport } from './routes/_authenticated/estante'
+import { Route as AuthenticatedFormacaoRouteImport } from './routes/_authenticated/formacao'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedGruposIndexRouteImport } from './routes/_authenticated/grupos.index'
 import { Route as AuthenticatedGruposGroupIdRouteImport } from './routes/_authenticated/grupos.$groupId'
@@ -49,6 +50,11 @@ const AuthenticatedEstanteRoute = AuthenticatedEstanteRouteImport.update({
   path: '/estante',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFormacaoRoute = AuthenticatedFormacaoRouteImport.update({
+  id: '/formacao',
+  path: '/formacao',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/estante': typeof AuthenticatedEstanteRoute
+  '/formacao': typeof AuthenticatedFormacaoRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/grupos/': typeof AuthenticatedGruposIndexRoute
@@ -95,6 +102,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/_authenticated/estante': typeof AuthenticatedEstanteRoute
+  '/_authenticated/formacao': typeof AuthenticatedFormacaoRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
@@ -107,6 +115,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/emprestimos'
     | '/estante'
+    | '/formacao'
     | '/perfil'
     | '/grupos/$groupId'
     | '/grupos/'
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/emprestimos'
     | '/_authenticated/estante'
+    | '/_authenticated/formacao'
     | '/_authenticated/perfil'
     | '/_authenticated/grupos/$groupId'
     | '/_authenticated/grupos/'
@@ -177,6 +187,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmprestimosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/formacao': {
+      id: '/_authenticated/formacao'
+      path: '/formacao'
+      fullPath: '/formacao'
+      preLoaderRoute: typeof AuthenticatedFormacaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/estante': {
       id: '/_authenticated/estante'
       path: '/estante'
@@ -211,6 +228,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedEmprestimosRoute: typeof AuthenticatedEmprestimosRoute
   AuthenticatedEstanteRoute: typeof AuthenticatedEstanteRoute
+  AuthenticatedFormacaoRoute: typeof AuthenticatedFormacaoRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedGruposGroupIdRoute: typeof AuthenticatedGruposGroupIdRoute
   AuthenticatedGruposIndexRoute: typeof AuthenticatedGruposIndexRoute
@@ -219,6 +237,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEmprestimosRoute: AuthenticatedEmprestimosRoute,
   AuthenticatedEstanteRoute: AuthenticatedEstanteRoute,
+  AuthenticatedFormacaoRoute: AuthenticatedFormacaoRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedGruposGroupIdRoute: AuthenticatedGruposGroupIdRoute,
   AuthenticatedGruposIndexRoute: AuthenticatedGruposIndexRoute,
