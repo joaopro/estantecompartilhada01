@@ -137,9 +137,9 @@ function FormationPage() {
   });
 
   const counts = {
-    reading: visible.filter((x) => x.status === "reading").length,
-    completed: visible.filter((x) => x.status === "completed").length,
-    wishlist: visible.filter((x) => x.status === "wishlist").length,
+    reading: books.filter((b) => entryByBook.get(b.id)?.status === "reading").length + entries.filter((e) => !e.book_id && e.status === "reading").length,
+    completed: books.filter((b) => entryByBook.get(b.id)?.status === "completed").length + entries.filter((e) => !e.book_id && e.status === "completed").length,
+    wishlist: books.filter((b) => entryByBook.get(b.id)?.status === "wishlist").length + entries.filter((e) => !e.book_id && e.status === "wishlist").length,
   };
 
   return (
