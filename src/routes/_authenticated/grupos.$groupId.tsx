@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Copy, Share2, Camera, Crown, ShieldCheck, BookOpen, Users, Info, UserRound } from "lucide-react";
+import { ArrowLeft, Copy, Share2, Camera, Crown, ShieldCheck, BookOpen, Users, Info, UserRound, GraduationCap, Plus, FileText, Link2, Download, Trash2, ExternalLink } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -45,7 +45,23 @@ function GroupPage() {
   const [availableOnly, setAvailableOnly] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [activeTab, setActiveTab] = useState("biblioteca");
+  const [materialDialogOpen, setMaterialDialogOpen] = useState(false);
+  const [materialTitle, setMaterialTitle] = useState("");
+  const [materialDescription, setMaterialDescription] = useState("");
+  const [materialType, setMaterialType] = useState<"text" | "link" | "file">("link");
+  const [materialContent, setMaterialContent] = useState("");
+  const [materialUrl, setMaterialUrl] = useState("");
+  const [materialFile, setMaterialFile] = useState<File | null>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
+  const materialFileInput = useRef<HTMLInputElement>(null);
+  const materialsQuery = useQuery({
+    queryKey: ["group-formation-materials", groupId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("group_formation_materials").select("*").eq("group_id", groupId).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const { group, members, books } = data;
   const isCreator = group.created_by === user.id;
@@ -81,6 +97,63 @@ function GroupPage() {
     },
     onError: (e) => toast.error(friendlyError(e)),
   });
+
+  async function publishMaterial(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canManage) return toast.error("Somente o criador e os moderadores podem publicar materiais.");
+    const title = materialTitle.trim();
+    if (!title) return toast.error("Informe o título do material.");
+    let filePath: string | null = null;
+    let fileName: string | null = null;
+    if (materialType === "file") {
+      if (!materialFile) return toast.error("Selecione um arquivo.");
+      if (materialFile.size > 15 * 1024 * 1024) return toast.error("O arquivo deve ter no máximo 15 MB.");
+      const extension = materialFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "file";
+      filePath = groupId + "/" + crypto.randomUUID() + "." + extension;
+      fileName = materialFile.name;
+      const { error: uploadError } = await supabase.storage.from("group-formation").upload(filePath, materialFile, { contentType: materialFile.type || "application/octet-stream" });
+      if (uploadError) return toast.error(friendlyError(uploadError));
+    }
+    const url = materialUrl.trim();
+    if (materialType === "link") {
+      try { if (!["http:", "https:"].includes(new URL(url).protocol)) throw new Error(); }
+      catch { return toast.error("Informe um link válido começando com https:// ou http://."); }
+    }
+    const { error } = await supabase.from("group_formation_materials").insert({
+      group_id: groupId, created_by: user.id, title,
+      description: materialDescription.trim(),
+      material_type: materialType,
+      content: materialType === "text" ? materialContent.trim() : null,
+      external_url: materialType === "link" ? url : null,
+      file_path: filePath, file_name: fileName,
+    });
+    if (error) {
+      if (filePath) await supabase.storage.from("group-formation").remove([filePath]);
+      return toast.error(friendlyError(error));
+    }
+    await queryClient.invalidateQueries({ queryKey: ["group-formation-materials", groupId] });
+    setMaterialDialogOpen(false);
+    setMaterialTitle(""); setMaterialDescription(""); setMaterialContent(""); setMaterialUrl(""); setMaterialFile(null);
+    toast.success("Material publicado para o grupo.");
+  }
+
+  async function openMaterialFile(path: string) {
+    const { data, error } = await supabase.storage.from("group-formation").createSignedUrl(path, 60);
+    if (error) return toast.error(friendlyError(error));
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function deleteMaterial(material: (typeof materialsQuery.data extends (infer T)[] | undefined ? T : never)) {
+    if (!canManage || !window.confirm("Excluir este material da formação do grupo?")) return;
+    if (material.file_path) {
+      const { error: storageError } = await supabase.storage.from("group-formation").remove([material.file_path]);
+      if (storageError) return toast.error(friendlyError(storageError));
+    }
+    const { error } = await supabase.from("group_formation_materials").delete().eq("id", material.id);
+    if (error) return toast.error(friendlyError(error));
+    await queryClient.invalidateQueries({ queryKey: ["group-formation-materials", groupId] });
+    toast.success("Material removido.");
+  }
 
   async function copyCode() {
     try {
@@ -220,6 +293,47 @@ function GroupPage() {
               ))}
             </ul>
           )}
+        </section>
+      )}
+
+      {activeTab === "formacao" && (
+        <section className="pt-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="font-display text-2xl font-semibold">Formação do grupo</h2><p className="mt-1 text-sm text-muted-foreground">Textos, documentos e referências reunidos pela administração para todos os participantes.</p></div>
+            {canManage && <Dialog open={materialDialogOpen} onOpenChange={setMaterialDialogOpen}>
+              <Button onClick={() => setMaterialDialogOpen(true)}><Plus className="mr-2 size-4" /> Adicionar material</Button>
+              <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+                <DialogHeader><DialogTitle>Publicar material de formação</DialogTitle><DialogDescription>O conteúdo ficará disponível para todos os membros deste grupo.</DialogDescription></DialogHeader>
+                <form onSubmit={(event) => void publishMaterial(event)} className="space-y-4">
+                  <div className="space-y-1.5"><Label htmlFor="formation-title">Título</Label><Input id="formation-title" value={materialTitle} onChange={(event) => setMaterialTitle(event.target.value)} maxLength={160} placeholder="Ex.: Introdução à vida intelectual" required /></div>
+                  <div className="space-y-1.5"><Label htmlFor="formation-description">Descrição (opcional)</Label><Textarea id="formation-description" value={materialDescription} onChange={(event) => setMaterialDescription(event.target.value)} maxLength={800} rows={2} placeholder="Explique brevemente a finalidade deste material." /></div>
+                  <div className="space-y-1.5"><Label>Tipo de material</Label><div className="grid grid-cols-3 gap-2">
+                    <Button type="button" size="sm" variant={materialType === "link" ? "default" : "outline"} onClick={() => setMaterialType("link")}><Link2 className="mr-1 size-4" /> Link</Button>
+                    <Button type="button" size="sm" variant={materialType === "file" ? "default" : "outline"} onClick={() => setMaterialType("file")}><FileText className="mr-1 size-4" /> Arquivo</Button>
+                    <Button type="button" size="sm" variant={materialType === "text" ? "default" : "outline"} onClick={() => setMaterialType("text")}><BookOpen className="mr-1 size-4" /> Texto</Button>
+                  </div></div>
+                  {materialType === "link" && <div className="space-y-1.5"><Label htmlFor="formation-url">Endereço do link</Label><Input id="formation-url" type="url" value={materialUrl} onChange={(event) => setMaterialUrl(event.target.value)} placeholder="https://..." required /></div>}
+                  {materialType === "file" && <div className="space-y-2"><Label>Arquivo (até 15 MB)</Label><input ref={materialFileInput} type="file" accept=".pdf,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-sm" onChange={(event) => setMaterialFile(event.target.files?.[0] ?? null)} required />{materialFile && <p className="text-xs text-muted-foreground">{materialFile.name} · {(materialFile.size / 1024 / 1024).toFixed(1)} MB</p>}</div>}
+                  {materialType === "text" && <div className="space-y-1.5"><Label htmlFor="formation-content">Conteúdo</Label><Textarea id="formation-content" value={materialContent} onChange={(event) => setMaterialContent(event.target.value)} rows={8} maxLength={20000} placeholder="Escreva aqui o conteúdo que deseja compartilhar..." required /></div>}
+                  <DialogFooter><Button type="button" variant="outline" onClick={() => setMaterialDialogOpen(false)}>Cancelar</Button><Button type="submit">Publicar material</Button></DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>}
+          </div>
+          {materialsQuery.isLoading ? <p className="rounded-xl border p-8 text-center text-sm text-muted-foreground">Carregando materiais…</p> : materialsQuery.error ? <p className="rounded-xl border border-destructive/30 p-6 text-sm text-destructive">Não foi possível carregar os materiais. Atualize a página ou confira a configuração do banco de dados.</p> : materialsQuery.data?.length ? (
+            <ul className="space-y-3">{materialsQuery.data.map((material) => <li key={material.id} className="rounded-xl border bg-card p-4">
+              <div className="flex items-start gap-3"><div className="rounded-lg bg-primary/10 p-2 text-primary">{material.material_type === "link" ? <Link2 className="size-5" /> : material.material_type === "file" ? <FileText className="size-5" /> : <BookOpen className="size-5" />}</div>
+                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{material.title}</h3><Badge variant="outline">{material.material_type === "link" ? "Link" : material.material_type === "file" ? "Arquivo" : "Texto"}</Badge></div>
+                  {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}
+                  {material.material_type === "text" && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{material.content}</p>}
+                  {material.material_type === "link" && <a href={material.external_url ?? "#"} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"><ExternalLink className="size-4" /> Abrir material</a>}
+                  {material.material_type === "file" && <Button size="sm" variant="outline" className="mt-3" onClick={() => void openMaterialFile(material.file_path)}><Download className="mr-2 size-4" /> {material.file_name || "Abrir arquivo"}</Button>}
+                  <p className="mt-3 text-[11px] text-muted-foreground">Publicado em {new Date(material.created_at).toLocaleDateString("pt-BR")}</p>
+                </div>
+                {canManage && <Button size="icon" variant="ghost" className="shrink-0 text-destructive hover:text-destructive" aria-label="Excluir material" onClick={() => void deleteMaterial(material)}><Trash2 className="size-4" /></Button>}
+              </div>
+            </li>)}</ul>
+          ) : <div className="rounded-xl border border-dashed px-6 py-14 text-center"><GraduationCap className="mx-auto size-9 text-muted-foreground/60" /><h3 className="mt-3 font-display text-xl font-semibold">A formação começa aqui</h3><p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{canManage ? "Adicione o primeiro texto, link ou documento para compartilhar o percurso de formação do grupo." : "A administração ainda não publicou materiais. Quando houver novidades, elas aparecerão nesta seção."}</p></div>}
         </section>
       )}
 
