@@ -104,7 +104,7 @@ export interface FileRoutesById {
   '/_authenticated/emprestimos': typeof AuthenticatedEmprestimosRoute
   '/_authenticated/estante': typeof AuthenticatedEstanteRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
-  '/_authenticated/perfil/estatisticas': typeof AuthenticatedEstatisticasRoute
+  '/_authenticated/estatisticas': typeof AuthenticatedEstatisticasRoute
   '/_authenticated/grupos/$groupId': typeof AuthenticatedGruposGroupIdRoute
   '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
 }
@@ -140,7 +140,7 @@ export interface FileRouteTypes {
     | '/_authenticated/emprestimos'
     | '/_authenticated/estante'
     | '/_authenticated/perfil'
-    | '/_authenticated/perfil/estatisticas'
+    | '/_authenticated/estatisticas'
     | '/_authenticated/grupos/$groupId'
     | '/_authenticated/grupos/'
   fileRoutesById: FileRoutesById
@@ -203,8 +203,8 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPerfilRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/perfil/estatisticas': {
-      id: '/_authenticated/perfil/estatisticas'
+    '/_authenticated/estatisticas': {
+      id: '/_authenticated/estatisticas'
       path: '/estatisticas'
       fullPath: '/estatisticas'
       preLoaderRoute: typeof AuthenticatedEstatisticasRouteImport
