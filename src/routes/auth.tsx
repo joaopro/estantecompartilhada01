@@ -1,4 +1,3 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { AuthForm } from "@/components/auth-form";
@@ -15,7 +14,6 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const { returnTo } = Route.useSearch();
-  const navigate = useNavigate();
   const safeReturnTo = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/estante";
 
   // Google sign-in and e-mail confirmation return here; move on once the session exists.
