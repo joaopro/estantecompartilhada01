@@ -109,6 +109,7 @@ function ShelfBook({ book }: { book: Book }) {
         publisher: publisher.trim(),
         published_year: year.trim(),
         isbn: isbn.trim(),
+        category: category || null,
       }).eq("id", book.id);
       if (error) throw error;
     },
