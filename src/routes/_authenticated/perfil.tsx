@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/errors";
-import { myBooksQuery, profileQuery } from "@/lib/queries";
+import { profileQuery } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
 
 
@@ -103,7 +103,6 @@ export const Route = createFileRoute("/_authenticated/perfil")({
 function ProfilePage() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
-  const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
   const queryClient = useQueryClient();
   const [name, setName] = useState(profile?.display_name ?? "");
   const initialPhone = parseStoredPhone(profile?.whatsapp);
@@ -232,13 +231,6 @@ function ProfilePage() {
     }
   }
 
-  const readerTitle =
-    books.length >= 100 ? "Bibliotecário da comunidade" :
-    books.length >= 50 ? "Guardião de grandes estantes" :
-    books.length >= 20 ? "Leitor dedicado" :
-    books.length >= 5 ? "Explorador literário" :
-    "Leitor em formação";
-
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     save.mutate();
@@ -284,24 +276,6 @@ function ProfilePage() {
               {profile?.avatar_url && <Button type="button" size="sm" variant="ghost" disabled={removeAvatar.isPending} onClick={() => removeAvatar.mutate()}>Remover</Button>}
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">JPG, PNG ou WebP · até 2 MB · ajuste o enquadramento antes de salvar</p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 py-7 sm:grid-cols-2">
-          <div className="rounded-xl border border-border/70 bg-background/65 p-4">
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">Título de leitor</p>
-            <h3 className="mt-2 font-display text-lg font-semibold">{readerTitle}</h3>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">Seu percurso, livro a livro.</p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-border/70 bg-background/65 p-4">
-              <p className="font-display text-3xl font-semibold tabular-nums">{books.length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Livros cadastrados</p>
-            </div>
-            <div className="rounded-xl border border-border/70 bg-background/65 p-4">
-              <p className="font-display text-3xl font-semibold tabular-nums">{books.filter((book) => book.lendable).length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Para emprestar</p>
-            </div>
           </div>
         </div>
 
