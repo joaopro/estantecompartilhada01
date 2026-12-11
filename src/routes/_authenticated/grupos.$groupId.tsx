@@ -110,14 +110,26 @@ function GroupPage() {
     mutationFn: async () => {
       const title = listTitle.trim();
       if (!title) throw new Error("Informe o nome da lista.");
-      const bookTitles = listBooksText.split("\n").map((line) => line.trim()).filter(Boolean);
-      if (!bookTitles.length) throw new Error("Adicione ao menos um livro, um por linha.");
-      const { error } = await (supabase as any).from("group_reading_lists").insert({
-        group_id: groupId, created_by: user.id, title, description: listDescription.trim(), book_titles: bookTitles,
-      });
+      if (!listBookIds.length) throw new Error("Selecione ao menos um livro do catálogo do grupo.");
+      const { data: list, error } = await (supabase as any).from("group_reading_lists").insert({
+        group_id: groupId, created_by: user.id, title, description: listDescription.trim(), book_titles: [],
+      }).select("id").single();
       if (error) throw error;
+      const selected = listBookIds.map((id, index) => {
+        const book = books.find((item) => item.id === id);
+        return { list_id: list.id, book_id: id, title_snapshot: book?.title ?? "Livro", sort_order: index + 1 };
+      });
+      const { error: itemsError } = await (supabase as any).from("group_reading_list_items").insert(selected);
+      if (itemsError) {
+        await (supabase as any).from("group_reading_lists").delete().eq("id", list.id);
+        throw itemsError;
+      }
     },
-    onSuccess: async () => { setListDialogOpen(false); setListTitle(""); setListDescription(""); setListBooksText(""); await queryClient.invalidateQueries({ queryKey: ["group-reading-lists", groupId] }); toast.success("Lista compartilhada."); },
+    onSuccess: async () => {
+      setListDialogOpen(false); setListTitle(""); setListDescription(""); setListBookIds([]);
+      await queryClient.invalidateQueries({ queryKey: ["group-reading-lists", groupId] });
+      toast.success("Lista compartilhada.");
+    },
     onError: (error) => toast.error(friendlyError(error)),
   });
   const deleteReadingList = useMutation({
