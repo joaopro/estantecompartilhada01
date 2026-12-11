@@ -355,7 +355,17 @@ function ReviewPanel({ book, groupId, userId }: { book: Book; groupId: string; u
       ) : reviewsQuery.error ? (
         <p className="mt-2 text-xs text-destructive">Não foi possível carregar as resenhas.</p>
       ) : reviewsQuery.data?.length ? (
-        <ul className="mt-2 space-y-3">
+        <>
+          <div className="mt-2 flex items-center gap-2 text-sm">
+            <span className="font-medium text-amber-500">
+              {"★".repeat(Math.round(reviewsQuery.data.reduce((sum, review) => sum + review.rating, 0) / reviewsQuery.data.length))}
+              {"☆".repeat(5 - Math.round(reviewsQuery.data.reduce((sum, review) => sum + review.rating, 0) / reviewsQuery.data.length))}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {(reviewsQuery.data.reduce((sum, review) => sum + review.rating, 0) / reviewsQuery.data.length).toFixed(1)} de 5 · {reviewsQuery.data.length} {reviewsQuery.data.length === 1 ? "avaliação" : "avaliações"}
+            </span>
+          </div>
+          <ul className="mt-2 space-y-3">
           {reviewsQuery.data.map((review) => (
             <li key={review.id} className="border-t pt-2">
               <p className="text-xs font-medium">{ "★".repeat(review.rating) }{"☆".repeat(5 - review.rating)} · {review.title}</p>
