@@ -216,7 +216,7 @@ export function AddBookDialog({ userId }: { userId: string }) {
               </p>
             )}
             <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
-              <div className="space-y-2"><BookCover title={draft.title || "Sem título"} coverUrl={draft.cover_url} /><Button type="button" size="sm" variant="outline" className="w-full px-1 text-xs" onClick={() => void searchCover()} disabled={searchingCover}><Search className="size-3" />{searchingCover ? "Procurando…" : draft.cover_url ? "Buscar outra capa" : "Buscar capa na internet"}</Button></div>
+              <div className="space-y-2"><BookCover title={draft.title || "Sem título"} coverUrl={draft.cover_url} /><Button type="button" size="sm" variant="outline" className="h-auto min-h-9 w-full whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight [&_svg]:shrink-0" onClick={() => void searchCover()} disabled={searchingCover}><Search className="size-3" /><span className="min-w-0 whitespace-normal break-words">{searchingCover ? "Procurando…" : draft.cover_url ? "Buscar outra capa" : "Buscar capa na internet"}</span></Button></div>
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5"><Label htmlFor="book-title">Título</Label><HelpHint>O título aparece na capa ou na folha de rosto, nas primeiras páginas.</HelpHint></div>
