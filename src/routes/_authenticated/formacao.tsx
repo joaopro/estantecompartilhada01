@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase does not yet include generated types for reader_library and wisdom_entries. */
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { BookOpen, Bookmark, Check, ChevronRight, History, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -57,6 +57,7 @@ const PATHS = [
 function FormationPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { data: books } = useSuspenseQuery(myBooksQuery(user.id));
   const { data: entries = [], isLoading } = useQuery({
     queryKey: ["reader-library", user.id],
@@ -112,6 +113,12 @@ function FormationPage() {
       return matchesSearch && matchesStatus && matchesCategory;
     });
   }, [books, entries, entryByBook, search, statusFilter, categoryFilter]);
+
+  const openItem = (item: ReadingItem) => {
+    const itemKey = item.book ? `book_${item.book.id}` : `entry_${item.entry?.id ?? ""}`;
+    if (itemKey.endsWith("_")) return;
+    void navigate({ to: "/formacao/$itemKey" as never, params: { itemKey } as never });
+  };
 
   const saveEntry = useMutation({
     mutationFn: async ({ book, status, collection, tags }: { book: Book; status: Status; collection: string; tags: string[] }) => {
@@ -238,7 +245,7 @@ function FormationPage() {
           </div>
           {isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Abrindo seu caderno de leitura…</p> : visible.length === 0 ? (
             <div className="rounded-xl border border-dashed bg-card/70 px-5 py-10 text-center"><Bookmark className="mx-auto size-7 text-muted-foreground/60" /><h3 className="mt-3 font-display text-xl">Nenhuma obra nesta seleção</h3><p className="mt-1 text-sm text-muted-foreground">Adicione uma obra à lista ou altere os filtros.</p></div>
-          ) : <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">{visible.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} />)}</div>}
+          ) : <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">{visible.map((item) => <ReadingCard key={item.entry?.id ?? item.book?.id} item={item} onSave={(values) => item.book ? saveEntry.mutate({ book: item.book, ...values }) : item.entry && updateWishlist.mutate({ id: item.entry.id, ...values })} onRemove={() => item.entry && removeWishlist.mutate(item.entry.id)} userId={user.id} onOpen={() => openItem(item)} />)}</div>}
         </DialogContent>
       </Dialog>
 
@@ -277,7 +284,7 @@ function FormationPage() {
 
 type ReadingItem = { book: Book | null; entry: Entry | undefined; title: string; authors: string; category: string | null; status: Status; collection: string; tags: string[]; wishlist: boolean };
 
-function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; onSave: (v: { status: Status; collection: string; tags: string[] }) => void; onRemove: () => void; userId: string }) {
+function ReadingCard({ item, onSave, onRemove, userId, onOpen }: { item: ReadingItem; onSave: (v: { status: Status; collection: string; tags: string[] }) => void; onRemove: () => void; userId: string; onOpen: () => void }) {
   const [status, setStatus] = useState<Status>(item.status);
   const [collection, setCollection] = useState(item.collection);
   const [tags, setTags] = useState(item.tags.join(", "));
@@ -320,7 +327,7 @@ function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; on
         {item.book?.cover_url ? <BookCover title={item.title} coverUrl={item.book.cover_url} /> : <div className="flex aspect-[2/3] items-center justify-center rounded-md border bg-secondary/60"><BookOpen className="size-7 text-muted-foreground/50" /></div>}
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 font-semibold leading-snug">{item.title}</h3>
+        <button type="button" onClick={onOpen} className="line-clamp-2 text-left font-semibold leading-snug transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.title}</button>
         <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.authors || "Autor não informado"}</p>
         <select aria-label={`Estado de leitura de ${item.title}`} value={status} onChange={(e) => { const v = e.target.value as Status; setStatus(v); onSave({ status: v, collection, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) }); }} className="mt-2 h-8 w-full rounded-md border border-input bg-background px-2 text-xs">
           {Object.entries(STATUS_LABEL).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
@@ -330,6 +337,7 @@ function ReadingCard({ item, onSave, onRemove, userId }: { item: ReadingItem; on
           <Input aria-label="Etiquetas" placeholder="Etiquetas, separadas por vírgula" value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => item.book && onSave({ status, collection, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) })} className="h-8 text-xs" />
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={onOpen}>Abrir obra <ChevronRight className="ml-1 size-3" /></Button>
           {item.book && <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={() => setWisdomOpen(true)}><Feather className="size-3" /> Livro de Sabedoria</Button>}
           {item.wishlist && <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-muted-foreground" onClick={onRemove}>Remover</Button>}
           <span className="ml-auto max-w-full break-words text-[10px] text-muted-foreground sm:text-right">{item.category ?? "Sem área"}</span>
