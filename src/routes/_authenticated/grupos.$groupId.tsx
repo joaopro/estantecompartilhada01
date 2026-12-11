@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase client types are not yet generated for group discussions and reading lists. */
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Copy, Share2, Camera, Crown, ShieldCheck, BookOpen, Users, Info, UserRound, GraduationCap, Plus, FileText, Link2, Download, Trash2, ExternalLink, MessageCircle, ListOrdered } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, Copy, Share2, Camera, Crown, ShieldCheck, BookOpen, Users, Info, UserRound, GraduationCap, Plus, FileText, Link2, Download, Trash2, ExternalLink, MessageCircle, ListOrdered, Pencil } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { BookCover } from "@/components/book-cover";
@@ -15,11 +15,29 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { groupQuery, loansQuery, type Book } from "@/lib/queries";
 import { pageHead } from "@/lib/seo";
+
+async function cropGroupImage(file: File, zoom: number, offsetX: number, offsetY: number) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image(); image.src = objectUrl;
+    await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Não foi possível abrir esta imagem.")); });
+    const size = 640; const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight) * zoom;
+    const width = image.naturalWidth * scale; const height = image.naturalHeight * scale;
+    const x = (size - width) / 2 + (offsetX / 100) * (width - size) / 2;
+    const y = (size - height) / 2 + (offsetY / 100) * (height - size) / 2;
+    const canvas = document.createElement("canvas"); canvas.width = size; canvas.height = size;
+    const context = canvas.getContext("2d"); if (!context) throw new Error("Não foi possível preparar a imagem.");
+    context.drawImage(image, x, y, width, height);
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Falha ao preparar a imagem.")), "image/jpeg", 0.9));
+    return new File([blob], "group-avatar.jpg", { type: "image/jpeg" });
+  } finally { URL.revokeObjectURL(objectUrl); }
+}
 
 export const Route = createFileRoute("/_authenticated/grupos/$groupId")({
   head: () => pageHead("Grupo — Estante", "As estantes de quem participa deste grupo."),
@@ -62,6 +80,15 @@ function GroupPage() {
   const [listDescription, setListDescription] = useState("");
   const [listBookIds, setListBookIds] = useState<string[]>([]);
   const avatarInput = useRef<HTMLInputElement>(null);
+  const [pendingGroupAvatar, setPendingGroupAvatar] = useState<File | null>(null);
+  const [groupCropZoom, setGroupCropZoom] = useState([1]);
+  const [groupCropX, setGroupCropX] = useState([0]);
+  const [groupCropY, setGroupCropY] = useState([0]);
+  const groupCropDrag = useRef<{ x: number; y: number; cropX: number; cropY: number } | null>(null);
+  const pendingGroupAvatarUrl = useMemo(() => pendingGroupAvatar ? URL.createObjectURL(pendingGroupAvatar) : null, [pendingGroupAvatar]);
+  useEffect(() => () => { if (pendingGroupAvatarUrl) URL.revokeObjectURL(pendingGroupAvatarUrl); }, [pendingGroupAvatarUrl]);
+  const [descriptionDraft, setDescriptionDraft] = useState("");
+  const [editingDescription, setEditingDescription] = useState(false);
   const materialFileInput = useRef<HTMLInputElement>(null);
   const discussionsQuery = useQuery({
     queryKey: ["group-book-discussions", groupId, discussionBookId],
@@ -270,18 +297,35 @@ function GroupPage() {
     if (!file) return;
     if (!canManage) return toast.error("Somente a administração pode alterar a imagem do grupo.");
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return toast.error("Use uma imagem JPG, PNG ou WebP.");
-    if (file.size > 2 * 1024 * 1024) return toast.error("A imagem deve ter no máximo 2 MB.");
-    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-    const path = groupId + "/cover." + extension;
-    const { error: uploadError } = await supabase.storage.from("group-avatars").upload(path, file, { upsert: true, contentType: file.type });
-    if (uploadError) return toast.error(friendlyError(uploadError));
-    const { data: publicData } = supabase.storage.from("group-avatars").getPublicUrl(path);
-    const { error } = await supabase.rpc("set_group_avatar", { p_group_id: groupId, p_avatar_url: publicData.publicUrl + "?v=" + Date.now() });
-    if (error) return toast.error(friendlyError(error));
-    await queryClient.invalidateQueries({ queryKey: ["group", groupId] });
-    await queryClient.invalidateQueries({ queryKey: ["groups"] });
-    toast.success("Imagem do grupo atualizada.");
+    if (file.size > 5 * 1024 * 1024) return toast.error("A imagem original deve ter no máximo 5 MB.");
+    setPendingGroupAvatar(file); setGroupCropZoom([1]); setGroupCropX([0]); setGroupCropY([0]);
   }
+
+  async function saveGroupAvatar() {
+    if (!pendingGroupAvatar || !canManage) return;
+    try {
+      const cropped = await cropGroupImage(pendingGroupAvatar, groupCropZoom[0], groupCropX[0], groupCropY[0]);
+      const path = groupId + "/cover.jpg";
+      const { error: uploadError } = await supabase.storage.from("group-avatars").upload(path, cropped, { upsert: true, contentType: "image/jpeg", cacheControl: "3600" });
+      if (uploadError) throw uploadError;
+      const { data: publicData } = supabase.storage.from("group-avatars").getPublicUrl(path);
+      const { error } = await supabase.rpc("set_group_avatar", { p_group_id: groupId, p_avatar_url: publicData.publicUrl + "?v=" + Date.now() });
+      if (error) throw error;
+      setPendingGroupAvatar(null); await queryClient.invalidateQueries({ queryKey: ["group", groupId] }); await queryClient.invalidateQueries({ queryKey: ["groups"] });
+      toast.success("Imagem do grupo atualizada.");
+    } catch (error) { toast.error(friendlyError(error)); }
+  }
+
+  const updateGroupDescription = useMutation({
+    mutationFn: async () => {
+      const description = descriptionDraft.trim();
+      if (description.length > 500) throw new Error("A descrição deve ter no máximo 500 caracteres.");
+      const { error } = await supabase.rpc("set_group_description", { p_group_id: groupId, p_description: description || null });
+      if (error) throw error;
+    },
+    onSuccess: async () => { setEditingDescription(false); await queryClient.invalidateQueries({ queryKey: ["group", groupId] }); await queryClient.invalidateQueries({ queryKey: ["groups"] }); toast.success("Descrição do grupo atualizada."); },
+    onError: (error) => toast.error(friendlyError(error)),
+  });
 
   async function changeRole(memberId: string, role: string) {
     const { error } = await supabase.rpc("set_group_member_role", { p_group_id: groupId, p_user_id: memberId, p_role: role });
@@ -316,7 +360,7 @@ function GroupPage() {
 
       <section className="relative mt-4 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_14px_34px_-24px_rgba(38,30,20,0.55)]">
         <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-primary/15 via-secondary/60 to-amber-700/10" />
-        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:p-7">
+        <div className="relative grid grid-cols-1 items-center gap-4 p-5 sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:gap-5 sm:p-7">
           <div className="relative shrink-0">
             <Avatar className="size-24 rounded-2xl border-4 border-card shadow-md sm:size-28">
               <AvatarImage src={group.avatar_url ?? undefined} alt={"Imagem de " + group.name} />
@@ -337,13 +381,13 @@ function GroupPage() {
               {isCreator && <Badge variant="secondary" className="gap-1"><Crown className="size-3" /> Criador</Badge>}
               {!isCreator && currentMember?.role === "moderator" && <Badge variant="secondary" className="gap-1"><ShieldCheck className="size-3" /> Moderador</Badge>}
             </div>
-            <p className="mt-2 line-clamp-2 max-w-2xl text-sm text-muted-foreground">{group.description || "Uma comunidade de leitores que compartilha livros, ideias e boas leituras."}</p>
+            <p className="mt-1.5 max-w-3xl text-left text-sm leading-5 text-muted-foreground">{group.description || "Uma comunidade de leitores que compartilha livros, ideias e boas leituras."}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span>{members.length} {members.length === 1 ? "participante" : "participantes"}</span>
               <span>{books.length} {books.length === 1 ? "livro na estante" : "livros nas estantes"}</span>
             </div>
           </div>
-          <Button variant="ghost" size="sm" className="self-start sm:self-end" disabled={leave.isPending} onClick={() => leave.mutate()}>Sair do grupo</Button>
+          <Button variant="ghost" size="sm" className="justify-self-start sm:justify-self-end" disabled={leave.isPending} onClick={() => leave.mutate()}>Sair do grupo</Button>
         </div>
       </section>
 
@@ -475,8 +519,14 @@ function GroupPage() {
       {activeTab === "sobre" && (
         <section className="grid gap-5 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)]">
           <div className="rounded-xl border bg-card p-5">
-            <h2 className="font-display text-2xl font-semibold">Sobre este grupo</h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{group.description || "Este grupo ainda não tem uma descrição."}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-semibold">Sobre este grupo</h2>
+              {canManage && !editingDescription && <Button type="button" size="sm" variant="outline" onClick={() => { setDescriptionDraft(group.description ?? ""); setEditingDescription(true); }}><Pencil className="size-4" /> Editar descrição</Button>}
+            </div>
+            {editingDescription ? <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); updateGroupDescription.mutate(); }}>
+              <Textarea value={descriptionDraft} onChange={(event) => setDescriptionDraft(event.target.value)} maxLength={500} rows={5} placeholder="Apresente o propósito e os interesses do grupo..." />
+              <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{descriptionDraft.length}/500 caracteres</span><div className="flex gap-2"><Button type="button" size="sm" variant="ghost" onClick={() => setEditingDescription(false)}>Cancelar</Button><Button type="submit" size="sm" disabled={updateGroupDescription.isPending}>{updateGroupDescription.isPending ? "Salvando…" : "Salvar descrição"}</Button></div></div>
+            </form> : <p className="mt-3 whitespace-pre-wrap text-left text-sm leading-relaxed text-muted-foreground">{group.description || "Este grupo ainda não tem uma descrição."}</p>}
             <div className="mt-5 flex flex-wrap gap-4 border-t pt-4 text-sm"><span><strong>{members.length}</strong> participantes</span><span><strong>{books.length}</strong> livros</span><span><strong>{othersBooks.filter((book) => book.lendable && !book.is_lent).length}</strong> disponíveis</span></div>
           </div>
           <div className="rounded-xl border bg-card p-5">
@@ -493,6 +543,20 @@ function GroupPage() {
         </section>
       )}
 
+      <Dialog open={Boolean(pendingGroupAvatar)} onOpenChange={(open) => { if (!open) setPendingGroupAvatar(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="font-display text-2xl">Ajustar foto do grupo</DialogTitle><DialogDescription>Arraste a imagem para centralizar e use o controle para aproximar, como no ajuste da foto de perfil.</DialogDescription></DialogHeader>
+          {pendingGroupAvatar && <div className="relative mx-auto size-64 touch-none select-none overflow-hidden rounded-2xl border-4 border-card bg-muted shadow-inner cursor-grab active:cursor-grabbing"
+            onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); groupCropDrag.current = { x: event.clientX, y: event.clientY, cropX: groupCropX[0], cropY: groupCropY[0] }; }}
+            onPointerMove={(event) => { if (!groupCropDrag.current) return; const start = groupCropDrag.current; const sensitivity = 100 / (320 * Math.max(groupCropZoom[0] - 1, 0.25)); setGroupCropX([Math.max(-100, Math.min(100, start.cropX + (event.clientX - start.x) * sensitivity))]); setGroupCropY([Math.max(-100, Math.min(100, start.cropY + (event.clientY - start.y) * sensitivity))]); }}
+            onPointerUp={() => { groupCropDrag.current = null; }} onPointerCancel={() => { groupCropDrag.current = null; }} onLostPointerCapture={() => { groupCropDrag.current = null; }}>
+            <img src={pendingGroupAvatarUrl ?? undefined} alt="Prévia da foto do grupo" draggable={false} className="pointer-events-none size-full object-cover" style={{ transform: "translate(" + (groupCropX[0] * (groupCropZoom[0] - 1) / 2) + "%, " + (groupCropY[0] * (groupCropZoom[0] - 1) / 2) + "%) scale(" + groupCropZoom[0] + ")" }} />
+            <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-white">Arraste para ajustar</span>
+          </div>}
+          <div className="space-y-2"><div className="flex items-center justify-between text-sm"><Label>Zoom</Label><span className="text-muted-foreground">{groupCropZoom[0].toFixed(1)}×</span></div><Slider min={1} max={3} step={0.05} value={groupCropZoom} onValueChange={setGroupCropZoom}/><div className="flex justify-end"><Button type="button" size="sm" variant="ghost" onClick={() => { setGroupCropZoom([1]); setGroupCropX([0]); setGroupCropY([0]); }}>Centralizar</Button></div></div>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setPendingGroupAvatar(null)}>Cancelar</Button><Button type="button" onClick={() => void saveGroupAvatar()}>Salvar fotografia</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       {requesting && <LoanRequestDialog book={requesting} ownerName={nameOf(requesting.owner_id)} userId={user.id} onClose={() => setRequesting(null)} />}
     </div>
   );
