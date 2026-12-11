@@ -3,6 +3,7 @@ import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/
 import { BookOpen, ClipboardList, LogOut, UserRound, Users } from "lucide-react";
 
 import { Logo } from "@/components/logo";
+import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -24,6 +25,7 @@ const NAV = [
 ] as const;
 
 function AppShell() {
+  const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -61,14 +63,17 @@ function AppShell() {
             ))}
           </nav>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto shrink-0 gap-2 rounded-full text-muted-foreground hover:text-foreground"
-            onClick={() => void handleSignOut()}
-          >
-            <LogOut className="size-4" /> <span className="hidden sm:inline">Sair</span>
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <NotificationBell userId={user.id} />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-2 rounded-full text-muted-foreground hover:text-foreground"
+              onClick={() => void handleSignOut()}
+            >
+              <LogOut className="size-4" /> <span className="hidden sm:inline">Sair</span>
+            </Button>
+          </div>
         </div>
       </header>
 
