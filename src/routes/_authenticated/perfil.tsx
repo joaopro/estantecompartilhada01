@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Camera, UserRound, LockKeyhole, MailCheck, Phone } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
@@ -112,6 +112,8 @@ function ProfilePage() {
   const whatsapp = formatNationalPhone(phoneNational, phoneCountry);
   const selectedCountry = PHONE_COUNTRIES.find((country) => country.code === phoneCountry) ?? PHONE_COUNTRIES[0];
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
+  const pendingAvatarUrl = useMemo(() => pendingAvatar ? URL.createObjectURL(pendingAvatar) : null, [pendingAvatar]);
+  useEffect(() => () => { if (pendingAvatarUrl) URL.revokeObjectURL(pendingAvatarUrl); }, [pendingAvatarUrl]);
   const [cropZoom, setCropZoom] = useState([1]);
   const [cropX, setCropX] = useState([0]);
   const [cropY, setCropY] = useState([0]);
@@ -314,7 +316,7 @@ function ProfilePage() {
           </DialogHeader>
           {pendingAvatar && <div className="mx-auto size-64 overflow-hidden rounded-full border-4 border-card bg-muted shadow-inner">
             <img
-              src={URL.createObjectURL(pendingAvatar)}
+              src={pendingAvatarUrl ?? undefined}
               alt="Prévia do enquadramento"
               className="size-full object-cover"
               style={{ objectPosition: `${50 + cropX[0] / 2}% ${50 + cropY[0] / 2}%`, transform: `scale(${cropZoom[0]})` }}
