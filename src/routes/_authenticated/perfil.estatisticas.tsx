@@ -43,8 +43,6 @@ function ProfileStatisticsPage() {
 
   const stats = useMemo(() => {
     if (!data) return null;
-    const ownedLoans = data.loans.filter((loan) => loan.owner_id !== loan.borrower_id && loan.owner_id === data.books[0]?.owner_id);
-    const borrowedLoans = data.loans.filter((loan) => loan.borrower_id !== loan.owner_id && loan.borrower_id !== "");
     const statusCount = (status: string) => data.loans.filter((loan) => loan.status === status).length;
     const categoryCounts = new Map<string, number>();
     data.books.forEach((book) => {
@@ -71,8 +69,6 @@ function ProfileStatisticsPage() {
       lentBooks: data.books.filter((book) => book.is_lent).length,
       notLendable: data.books.filter((book) => !book.lendable).length,
       loans: data.loans.length,
-      asOwner: data.loans.filter((loan) => loan.owner_id === data.books[0]?.owner_id).length,
-      asBorrower: data.loans.filter((loan) => loan.borrower_id !== data.books[0]?.owner_id).length,
       pending: statusCount("pending"),
       approved: statusCount("approved"),
       returned: statusCount("returned"),
